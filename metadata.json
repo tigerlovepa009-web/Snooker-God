@@ -1,0 +1,6 @@
+{
+  "name": "3D Snooker Table",
+  "description": "Interactive 3D Snooker Table scene built with Three.js and OrbitControls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
