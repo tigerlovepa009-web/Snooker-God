@@ -4694,9 +4694,14 @@
         shouldShowLandscapeRotateGuard,
       } from '/src/orientationGuard.ts';
       import {
+        SPECTATOR_INTERP_CONFIG,
         createOnlineRoom,
+        createSpectatorShotBuffer,
+        extractNewSoundEvents,
         joinOnlineRoom,
         leaveOnlineRoom,
+        pushBallTickToBuffer,
+        sampleInterpolatedBalls,
         startOnlineRoomMatch,
         subscribeToOnlineRoom,
       } from '/src/multiplayerRoom.ts';
@@ -7838,6 +7843,124 @@
       let preShotBallsSnapshot = null;
       let preShotCueBallInHand = false;
 
+      // Authoritative Shooter Stream & Spectator Buffer state
+      let activeShotId = '';
+      let shotSimTime = 0;
+      let shooterTickSeq = 0;
+      let shooterSoundSeq = 0;
+      let shooterLastTickSentMs = 0;
+      let shooterImmediateTick = false;
+      let shooterFinalTickSent = false;
+      const shooterMovedBallIds = new Set();
+      let shooterPendingSoundEvents = [];
+      let spectatorShotBuffer = null;
+      let spectatorFallbackPhysics = false;
+
+      function isAuthoritativeOnlineShooter() {
+        return Boolean(
+          onlineSession &&
+            appScreenState === 'playing' &&
+            appMode === 'play' &&
+            !potDemoActive &&
+            !isRemoteTurnBlocked(),
+        );
+      }
+
+      function isSpectatorRollingMode() {
+        return Boolean(
+          onlineSession &&
+            appScreenState === 'playing' &&
+            appMode === 'play' &&
+            !potDemoActive &&
+            isRemoteTurnBlocked() &&
+            !spectatorFallbackPhysics,
+        );
+      }
+
+      function resetShooterStreamState(nextShotId = '') {
+        activeShotId = nextShotId;
+        shotSimTime = 0;
+        shooterTickSeq = 0;
+        shooterSoundSeq = 0;
+        shooterLastTickSentMs = 0;
+        shooterImmediateTick = false;
+        shooterFinalTickSent = false;
+        shooterMovedBallIds.clear();
+        shooterPendingSoundEvents = [];
+      }
+
+      function queueAuthoritativeSoundEvent(type, ballIds, intensity = 1) {
+        if (!isAuthoritativeOnlineShooter() || playPhase !== 'rolling' || !activeShotId) return;
+        shooterSoundSeq += 1;
+        shooterPendingSoundEvents.push({
+          seq: shooterSoundSeq,
+          shotId: activeShotId,
+          type,
+          ballIds,
+          intensity,
+          t: shotSimTime,
+          repeatsLeft: 3,
+        });
+        if (type === 'hit' || type === 'pot') {
+          shooterImmediateTick = true;
+        }
+      }
+
+      function playSpectatorSoundEvents(events) {
+        for (const ev of events) {
+          if (ev.type === 'hit') snookerAudio.playBallHit(ev.intensity);
+          else if (ev.type === 'cushion') snookerAudio.playCushionHit(ev.intensity);
+          else if (ev.type === 'pot') snookerAudio.playPocketCapture();
+          else if (ev.type === 'rail') snookerAudio.playPocketRail();
+        }
+      }
+
+      function emitShooterBallsTick(isFinal = false) {
+        if (!isAuthoritativeOnlineShooter() || !activeShotId) return;
+        const balls = [];
+        for (const b of simBalls) {
+          const moving =
+            Math.abs(b.vx) > 1e-4 ||
+            Math.abs(b.vz) > 1e-4 ||
+            Boolean(b.pocketedId && b.pocketStage !== 'rest');
+          if (moving || isFinal) {
+            if (moving || shooterMovedBallIds.has(b.id)) {
+              shooterMovedBallIds.add(b.id);
+              balls.push({
+                id: b.id,
+                x: b.x,
+                y: b.y,
+                z: b.z,
+                vx: b.vx,
+                vz: b.vz,
+                pocketedId: b.pocketedId ?? null,
+                pocketStage: b.pocketStage ?? (b.pocketedId ? 'rest' : 'on_table'),
+              });
+            }
+          }
+        }
+        if (balls.length === 0 && !isFinal && shooterPendingSoundEvents.length === 0) return;
+
+        shooterTickSeq += 1;
+        shooterLastTickSentMs = performance.now();
+        shooterImmediateTick = false;
+
+        const soundPayload = shooterPendingSoundEvents.map(({ repeatsLeft: _r, ...ev }) => ev);
+        shooterPendingSoundEvents = shooterPendingSoundEvents
+          .map((ev) => ({ ...ev, repeatsLeft: ev.repeatsLeft - 1 }))
+          .filter((ev) => ev.repeatsLeft > 0);
+
+        broadcastOnlineEvent({
+          type: 'balls_tick',
+          seq: shooterTickSeq,
+          shotId: activeShotId,
+          t: shotSimTime,
+          final: isFinal,
+          balls,
+          soundEvents: soundPayload.length > 0 ? soundPayload : undefined,
+        });
+      }
+
       function isRemoteTurnBlocked() {
         return Boolean(
           onlineSession &&
@@ -7854,6 +7977,9 @@
         onlineSession = null;
         lastShotInitiatorSlot = null;
         remoteTargetAimAngle = null;
+        spectatorShotBuffer = null;
+        spectatorFallbackPhysics = false;
+        resetShooterStreamState('');
         if (onlineAimFlushTimer !== null) {
           window.clearTimeout(onlineAimFlushTimer);
           onlineAimFlushTimer = null;
@@ -8419,6 +8545,7 @@
       const physicsCallbacks = {
         onBallHit: (spd, aId, bId) => {
           snookerAudio.playBallHit(spd);
+          queueAuthoritativeSoundEvent('hit', [aId || '', bId || ''].filter(Boolean), spd);
           if (
             appMode === 'play' &&
             !potDemoActive &&
@@ -8431,9 +8558,13 @@
             else if (bId === 'cue') shotTelemetry.firstContactBallId = aId;
           }
         },
-        onCushionHit: (spd) => snookerAudio.playCushionHit(spd),
+        onCushionHit: (spd) => {
+          snookerAudio.playCushionHit(spd);
+          queueAuthoritativeSoundEvent('cushion', [], spd);
+        },
         onPocketCapture: (_pocketId, ballId) => {
           snookerAudio.playPocketCapture();
+          queueAuthoritativeSoundEvent('pot', ballId ? [ballId] : [], 1);
           if (appMode === 'play' && !potDemoActive && shotTelemetry.active) {
             if (ballId === 'cue') {
               shotTelemetry.cueScratched = true;
@@ -8445,7 +8576,10 @@
             updateScoreUI();
           }
         },
-        onPocketRail: () => snookerAudio.playPocketRail(),
+        onPocketRail: () => {
+          snookerAudio.playPocketRail();
+          queueAuthoritativeSoundEvent('rail', [], 0.6);
+        },
       };
 
       const cueBallState = simBalls.find((b) => b.id === 'cue');
@@ -8915,6 +9049,11 @@
         }
         lastShotInitiatorSlot = null;
         remoteTargetAimAngle = null;
+        spectatorShotBuffer = null;
+        spectatorFallbackPhysics = false;
+        resetShooterStreamState('');
+        physicsAccumulator = 0;
+        lastPhysicsAnyMoving = false;
         setPlayPhase('aiming');
         updateScoreUI();
         updatePullBarUI(0);
@@ -8987,6 +9126,11 @@
               syncAllBallVisuals();
               updateSpinUI();
               lastShotInitiatorSlot = event.slotIndex;
+              spectatorFallbackPhysics = false;
+              spectatorShotBuffer = createSpectatorShotBuffer(
+                event.shotId || `remote_${Date.now()}`,
+                performance.now(),
+              );
               const speed = computeShotSpeed(event.pullRatio);
               if (speed > 0) {
                 strikePowerRatio = event.pullRatio;
@@ -8996,6 +9140,26 @@
                 setPlayPhase('shooting');
                 updatePullBarUI(0);
                 requestRender();
+              }
+            } else if (event.type === 'balls_tick') {
+              if (appScreenState !== 'playing' || !isRemoteTurnBlocked()) return;
+              if (!spectatorShotBuffer || spectatorShotBuffer.shotId !== event.shotId) {
+                // Late joiner or missed shot_fire: initialize buffer for this shotId
+                spectatorShotBuffer = createSpectatorShotBuffer(event.shotId, performance.now());
+              }
+              const accepted = pushBallTickToBuffer(spectatorShotBuffer, event, performance.now());
+              if (event.soundEvents && event.soundEvents.length > 0) {
+                const freshSounds = extractNewSoundEvents(spectatorShotBuffer, event.soundEvents);
+                if (freshSounds.length > 0) {
+                  playSpectatorSoundEvents(freshSounds);
+                }
+              }
+              if (accepted) requestRender();
+            } else if (event.type === 'sound_events') {
+              if (appScreenState !== 'playing' || !isRemoteTurnBlocked() || !spectatorShotBuffer) return;
+              const freshSounds = extractNewSoundEvents(spectatorShotBuffer, event.events);
+              if (freshSounds.length > 0) {
+                playSpectatorSoundEvents(freshSounds);
               }
             } else if (event.type === 'state_sync') {
               if (appScreenState !== 'playing') return;
@@ -10506,7 +10670,7 @@
             updateCueRigVisual(curOffset);
 
             if (progress >= 1) {
-              if (appMode === 'play' && !potDemoActive) {
+              if (appMode === 'play' && !potDemoActive && !isSpectatorRollingMode()) {
                 capturePreShotSnapshot();
               }
               if (cueBallState) {
@@ -10527,7 +10691,7 @@
               setPlayPhase('rolling');
               pullRatio = 0;
               strikePowerRatio = 0;
-              if (appMode === 'play' && !potDemoActive) {
+              if (appMode === 'play' && !potDemoActive && !isSpectatorRollingMode()) {
                 frameHasStarted = true;
                 const shooterSeat = matchState.players[matchState.activePlayerIndex];
                 shotTelemetry = {
@@ -10555,86 +10719,165 @@
 
           // Multi-ball 4-cushion felt friction + pocket drop + 3-rail runner physics step
           if (playPhase === 'rolling') {
-            const usePocketSlowMo =
-              appMode === 'play' && postShotCam.mode === 'POCKET' && !isSoftwareGl;
-            const simTimeScale = usePocketSlowMo ? 0.76 : 1.0;
-            physicsAccumulator += dt * simTimeScale;
-
-            let steps = 0;
+            const nowMs = performance.now();
+            const isSpectatorMode = isSpectatorRollingMode();
             let anyMoving = lastPhysicsAnyMoving;
-            while (physicsAccumulator >= FIXED_PHYSICS_DT && steps < MAX_PHYSICS_STEPS_PER_FRAME) {
-              for (const b of simBalls) {
-                const slot = prevStepBallPos.get(b.id);
-                if (slot) {
-                  slot.x = b.x;
-                  slot.y = b.y;
-                  slot.z = b.z;
+
+            if (isSpectatorMode) {
+              if (
+                spectatorShotBuffer &&
+                nowMs - spectatorShotBuffer.lastRecvMs > SPECTATOR_INTERP_CONFIG.staleTimeoutMs
+              ) {
+                if (spectatorShotBuffer.finalReceived) {
+                  // Final tick received but state_sync lost: settle locally
+                  anyMoving = false;
                 } else {
-                  prevStepBallPos.set(b.id, { x: b.x, y: b.y, z: b.z });
+                  // Shooter disconnected mid-shot: fall back to local physics from last known state
+                  spectatorFallbackPhysics = true;
                 }
               }
-              anyMoving = stepTablePhysics(
-                simBalls,
-                FIXED_PHYSICS_DT,
-                TABLE.ballRadius,
-                undefined,
-                physicsCallbacks,
-              );
-              lastPhysicsAnyMoving = anyMoving;
-              physicsAccumulator -= FIXED_PHYSICS_DT;
-              steps += 1;
 
-              for (const b of simBalls) {
-                const prev = prevBallPos.get(b.id);
-                const dx = b.x - prev.x;
-                const dy = b.y - prev.y;
-                const dz = b.z - prev.z;
-                const movedXZ = Math.hypot(dx, dz);
-                const omega = computeBallAngularVelocity(b, TABLE.ballRadius);
-                const omegaMag = Math.hypot(omega.x, omega.y, omega.z);
-                const mesh = ballMeshes.get(b.id);
-                if (mesh) {
-                  if (!b.pocketedId && b.y >= 0 && omegaMag > 1e-4) {
-                    rollAxis.set(omega.x, omega.y, omega.z).divideScalar(omegaMag);
-                    rollQuat.setFromAxisAngle(rollAxis, omegaMag * FIXED_PHYSICS_DT);
-                    mesh.quaternion.premultiply(rollQuat).normalize();
-                  } else if (b.pocketedId && b.pocketStage !== 'rest' && movedXZ > 1e-6) {
-                    const rollScale = b.pocketStage === 'drop' ? 1.4 : 1.0;
-                    rollAxis.set(dz, 0, -dx).normalize();
-                    rollQuat.setFromAxisAngle(rollAxis, movedXZ / (TABLE.ballRadius * rollScale));
-                    mesh.quaternion.premultiply(rollQuat).normalize();
+              if (!spectatorFallbackPhysics && spectatorShotBuffer) {
+                const sampled = sampleInterpolatedBalls(spectatorShotBuffer, nowMs);
+                if (sampled) {
+                  for (const [id, sb] of sampled.entries()) {
+                    const target = simBalls.find((b) => b.id === id);
+                    if (!target) continue;
+                    const prev = prevBallPos.get(id);
+                    const dx = sb.x - prev.x;
+                    const dy = sb.y - prev.y;
+                    const dz = sb.z - prev.z;
+                    const movedXZ = Math.hypot(dx, dz);
+
+                    target.x = sb.x;
+                    target.y = sb.y;
+                    target.z = sb.z;
+                    target.vx = sb.vx;
+                    target.vz = sb.vz;
+                    target.pocketedId = sb.pocketedId ?? null;
+                    target.pocketStage = sb.pocketStage ?? (sb.pocketedId ? 'rest' : 'on_table');
+
+                    const mesh = ballMeshes.get(id);
+                    if (mesh) {
+                      mesh.position.set(sb.x, sb.y, sb.z);
+                      if (movedXZ > 1e-6) {
+                        const rollScale = target.pocketedId && target.pocketStage === 'drop' ? 1.4 : 1.0;
+                        rollAxis.set(dz, 0, -dx).normalize();
+                        rollQuat.setFromAxisAngle(rollAxis, movedXZ / (TABLE.ballRadius * rollScale));
+                        mesh.quaternion.premultiply(rollQuat).normalize();
+                      }
+                    }
+                    const shadow = ballShadows.get(id);
+                    if (shadow) {
+                      shadow.visible = !target.pocketedId && sb.y >= 0;
+                      shadow.position.set(sb.x + 0.016, 0.006, sb.z + 0.018);
+                    }
+                    prev.x = sb.x;
+                    prev.y = sb.y;
+                    prev.z = sb.z;
                   }
                 }
-                prev.x = b.x;
-                prev.y = b.y;
-                prev.z = b.z;
+                anyMoving = !(
+                  spectatorShotBuffer.finalReceived &&
+                  nowMs - spectatorShotBuffer.lastRecvMs >= SPECTATOR_INTERP_CONFIG.delayMs
+                );
               }
-              if (!anyMoving) {
+            }
+
+            if (!isSpectatorMode || spectatorFallbackPhysics) {
+              const usePocketSlowMo =
+                appMode === 'play' && postShotCam.mode === 'POCKET' && !isSoftwareGl;
+              const simTimeScale = usePocketSlowMo ? 0.76 : 1.0;
+              physicsAccumulator += dt * simTimeScale;
+
+              let steps = 0;
+              while (physicsAccumulator >= FIXED_PHYSICS_DT && steps < MAX_PHYSICS_STEPS_PER_FRAME) {
+                for (const b of simBalls) {
+                  const slot = prevStepBallPos.get(b.id);
+                  if (slot) {
+                    slot.x = b.x;
+                    slot.y = b.y;
+                    slot.z = b.z;
+                  } else {
+                    prevStepBallPos.set(b.id, { x: b.x, y: b.y, z: b.z });
+                  }
+                }
+                anyMoving = stepTablePhysics(
+                  simBalls,
+                  FIXED_PHYSICS_DT,
+                  TABLE.ballRadius,
+                  undefined,
+                  physicsCallbacks,
+                );
+                shotSimTime += FIXED_PHYSICS_DT;
+                lastPhysicsAnyMoving = anyMoving;
+                physicsAccumulator -= FIXED_PHYSICS_DT;
+                steps += 1;
+
+                for (const b of simBalls) {
+                  const prev = prevBallPos.get(b.id);
+                  const dx = b.x - prev.x;
+                  const dy = b.y - prev.y;
+                  const dz = b.z - prev.z;
+                  const movedXZ = Math.hypot(dx, dz);
+                  const omega = computeBallAngularVelocity(b, TABLE.ballRadius);
+                  const omegaMag = Math.hypot(omega.x, omega.y, omega.z);
+                  const mesh = ballMeshes.get(b.id);
+                  if (mesh) {
+                    if (!b.pocketedId && b.y >= 0 && omegaMag > 1e-4) {
+                      rollAxis.set(omega.x, omega.y, omega.z).divideScalar(omegaMag);
+                      rollQuat.setFromAxisAngle(rollAxis, omegaMag * FIXED_PHYSICS_DT);
+                      mesh.quaternion.premultiply(rollQuat).normalize();
+                    } else if (b.pocketedId && b.pocketStage !== 'rest' && movedXZ > 1e-6) {
+                      const rollScale = b.pocketStage === 'drop' ? 1.4 : 1.0;
+                      rollAxis.set(dz, 0, -dx).normalize();
+                      rollQuat.setFromAxisAngle(rollAxis, movedXZ / (TABLE.ballRadius * rollScale));
+                      mesh.quaternion.premultiply(rollQuat).normalize();
+                    }
+                  }
+                  prev.x = b.x;
+                  prev.y = b.y;
+                  prev.z = b.z;
+                }
+                if (!anyMoving) {
+                  physicsAccumulator = 0;
+                  break;
+                }
+              }
+              if (steps >= MAX_PHYSICS_STEPS_PER_FRAME && physicsAccumulator >= FIXED_PHYSICS_DT) {
                 physicsAccumulator = 0;
-                break;
               }
-            }
-            if (steps >= MAX_PHYSICS_STEPS_PER_FRAME && physicsAccumulator >= FIXED_PHYSICS_DT) {
-              physicsAccumulator = 0;
-            }
 
-            const renderAlpha = anyMoving
-              ? Math.min(1, Math.max(0, physicsAccumulator / FIXED_PHYSICS_DT))
-              : 1;
+              const renderAlpha = anyMoving
+                ? Math.min(1, Math.max(0, physicsAccumulator / FIXED_PHYSICS_DT))
+                : 1;
 
-            for (const b of simBalls) {
-              const prevStep = prevStepBallPos.get(b.id);
-              const rx = prevStep && anyMoving ? prevStep.x + (b.x - prevStep.x) * renderAlpha : b.x;
-              const ry = prevStep && anyMoving ? prevStep.y + (b.y - prevStep.y) * renderAlpha : b.y;
-              const rz = prevStep && anyMoving ? prevStep.z + (b.z - prevStep.z) * renderAlpha : b.z;
-              const mesh = ballMeshes.get(b.id);
-              if (mesh) {
-                mesh.position.set(rx, ry, rz);
+              for (const b of simBalls) {
+                const prevStep = prevStepBallPos.get(b.id);
+                const rx = prevStep && anyMoving ? prevStep.x + (b.x - prevStep.x) * renderAlpha : b.x;
+                const ry = prevStep && anyMoving ? prevStep.y + (b.y - prevStep.y) * renderAlpha : b.y;
+                const rz = prevStep && anyMoving ? prevStep.z + (b.z - prevStep.z) * renderAlpha : b.z;
+                const mesh = ballMeshes.get(b.id);
+                if (mesh) {
+                  mesh.position.set(rx, ry, rz);
+                }
+                const shadow = ballShadows.get(b.id);
+                if (shadow) {
+                  shadow.visible = !b.pocketedId && ry >= 0;
+                  shadow.position.set(rx + 0.016, 0.006, rz + 0.018);
+                }
               }
-              const shadow = ballShadows.get(b.id);
-              if (shadow) {
-                shadow.visible = !b.pocketedId && ry >= 0;
-                shadow.position.set(rx + 0.016, 0.006, rz + 0.018);
+
+              if (isAuthoritativeOnlineShooter()) {
+                if (!anyMoving && !shooterFinalTickSent) {
+                  shooterFinalTickSent = true;
+                  emitShooterBallsTick(true);
+                } else if (
+                  anyMoving &&
+                  (shooterImmediateTick || nowMs - shooterLastTickSentMs >= 33)
+                ) {
+                  emitShooterBallsTick(false);
+                }
               }
             }
 
@@ -12114,9 +12357,12 @@
         strikeStartOffset = pullRatio * 2.35;
         strikeTimer = 0;
         if (onlineSession) {
+          const shotId = `${onlineSession.mySlotIndex}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          resetShooterStreamState(shotId);
           lastShotInitiatorSlot = onlineSession.mySlotIndex;
           broadcastOnlineEvent({
             type: 'shot_fire',
+            shotId,
             slotIndex: onlineSession.mySlotIndex,
             aimAngle,
             pullRatio,

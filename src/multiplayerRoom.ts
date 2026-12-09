@@ -26,6 +26,26 @@ export interface OnlineRoomSession {
   isHost: boolean;
 }
 
+export interface BallTickItem {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  pocketedId: string | null;
+  pocketStage: string;
+}
+
+export interface SoundEventItem {
+  seq: number;
+  shotId: string;
+  type: 'hit' | 'cushion' | 'pot' | 'rail';
+  ballIds: string[];
+  intensity: number;
+  t: number;
+}
+
 export type OnlineBroadcastEvent =
   | { type: 'lobby_refresh' }
   | { type: 'match_start' }
@@ -33,6 +53,7 @@ export type OnlineBroadcastEvent =
   | { type: 'd_zone_place'; slotIndex: number; x: number; z: number }
   | {
       type: 'shot_fire';
+      shotId: string;
       slotIndex: number;
       aimAngle: number;
       pullRatio: number;
@@ -41,7 +62,17 @@ export type OnlineBroadcastEvent =
       cueBallX: number;
       cueBallZ: number;
     }
-  | { type: 'state_sync'; snapshot: unknown }
+  | {
+      type: 'balls_tick';
+      seq: number;
+      shotId: string;
+      t: number;
+      final?: boolean;
+      balls: BallTickItem[];
+      soundEvents?: SoundEventItem[];
+    }
+  | { type: 'sound_events'; shotId: string; events: SoundEventItem[] }
+  | { type: 'state_sync'; shotId?: string; snapshot: unknown }
   | { type: 'foul_decision'; slotIndex: number; choice: 'play_self' | 'put_back'; snapshot?: unknown }
   | { type: 'next_frame'; slotIndex: number };
 
@@ -385,3 +416,175 @@ export function subscribeToOnlineRoom(
     },
   };
 }
+
+export const SPECTATOR_INTERP_CONFIG = {
+  delayMs: 80,
+  maxExtrapolateMs: 100,
+  staleTimeoutMs: 1500,
+} as const;
+
+export interface BufferedBallTick {
+  seq: number;
+  shotId: string;
+  t: number;
+  recvMs: number;
+  final: boolean;
+  balls: Map<string, BallTickItem>;
+}
+
+export interface SpectatorShotBuffer {
+  shotId: string;
+  highestSeq: number;
+  baseLocalMs: number | null;
+  lastRecvMs: number;
+  finalReceived: boolean;
+  ticks: BufferedBallTick[];
+  seenSoundSeqs: Set<number>;
+}
+
+export function createSpectatorShotBuffer(shotId: string, nowMs: number): SpectatorShotBuffer {
+  return {
+    shotId,
+    highestSeq: 0,
+    baseLocalMs: null,
+    lastRecvMs: nowMs,
+    finalReceived: false,
+    ticks: [],
+    seenSoundSeqs: new Set<number>(),
+  };
+}
+
+export function pushBallTickToBuffer(
+  buffer: SpectatorShotBuffer,
+  packet: {
+    seq: number;
+    shotId: string;
+    t: number;
+    final?: boolean;
+    balls: readonly BallTickItem[];
+  },
+  recvMs: number,
+): boolean {
+  if (!packet || packet.shotId !== buffer.shotId) return false;
+  if (packet.seq <= buffer.highestSeq) return false;
+
+  buffer.highestSeq = packet.seq;
+  buffer.lastRecvMs = recvMs;
+  if (packet.final) buffer.finalReceived = true;
+
+  if (buffer.baseLocalMs === null) {
+    buffer.baseLocalMs = recvMs - packet.t * 1000;
+  }
+
+  const ballsMap = new Map<string, BallTickItem>();
+  for (const b of packet.balls) {
+    ballsMap.set(b.id, b);
+  }
+
+  buffer.ticks.push({
+    seq: packet.seq,
+    shotId: packet.shotId,
+    t: packet.t,
+    recvMs,
+    final: Boolean(packet.final),
+    balls: ballsMap,
+  });
+
+  // Keep buffer bounded (~32 recent ticks) while preserving interpolation window
+  if (buffer.ticks.length > 32) {
+    buffer.ticks.splice(0, buffer.ticks.length - 32);
+  }
+  return true;
+}
+
+export function extractNewSoundEvents(
+  buffer: SpectatorShotBuffer,
+  events: readonly SoundEventItem[] | undefined,
+): SoundEventItem[] {
+  if (!events || events.length === 0) return [];
+  const fresh: SoundEventItem[] = [];
+  const sorted = [...events].sort((a, b) => a.seq - b.seq);
+  for (const ev of sorted) {
+    if (ev.shotId !== buffer.shotId) continue;
+    if (buffer.seenSoundSeqs.has(ev.seq)) continue;
+    buffer.seenSoundSeqs.add(ev.seq);
+    fresh.push(ev);
+  }
+  return fresh;
+}
+
+export function sampleInterpolatedBalls(
+  buffer: SpectatorShotBuffer,
+  nowMs: number,
+  delayMs = SPECTATOR_INTERP_CONFIG.delayMs,
+  maxExtrapolateMs = SPECTATOR_INTERP_CONFIG.maxExtrapolateMs,
+): Map<string, BallTickItem> | null {
+  const ticks = buffer.ticks;
+  if (ticks.length === 0 || buffer.baseLocalMs === null) return null;
+
+  const latest = ticks[ticks.length - 1];
+  if (buffer.finalReceived && nowMs - latest.recvMs >= delayMs) {
+    return new Map(latest.balls);
+  }
+
+  const targetSimTime = (nowMs - delayMs - buffer.baseLocalMs) / 1000;
+  const earliest = ticks[0];
+
+  if (targetSimTime <= earliest.t) {
+    return new Map(earliest.balls);
+  }
+
+  if (targetSimTime >= latest.t) {
+    if (latest.final) {
+      return new Map(latest.balls);
+    }
+    const extraSec = Math.min(maxExtrapolateMs / 1000, Math.max(0, targetSimTime - latest.t));
+    const out = new Map<string, BallTickItem>();
+    for (const [id, b] of latest.balls.entries()) {
+      if (b.pocketedId || extraSec <= 0) {
+        out.set(id, b);
+      } else {
+        out.set(id, {
+          ...b,
+          x: b.x + b.vx * extraSec,
+          z: b.z + b.vz * extraSec,
+        });
+      }
+    }
+    return out;
+  }
+
+  let tickA = earliest;
+  let tickB = latest;
+  for (let i = 0; i < ticks.length - 1; i++) {
+    if (ticks[i].t <= targetSimTime && ticks[i + 1].t >= targetSimTime) {
+      tickA = ticks[i];
+      tickB = ticks[i + 1];
+      break;
+    }
+  }
+
+  const span = Math.max(1e-5, tickB.t - tickA.t);
+  const alpha = Math.min(1, Math.max(0, (targetSimTime - tickA.t) / span));
+  const out = new Map<string, BallTickItem>();
+
+  for (const [id, bB] of tickB.balls.entries()) {
+    const bA = tickA.balls.get(id);
+    if (!bA || (bA.pocketedId !== bB.pocketedId && bB.pocketedId !== null)) {
+      out.set(id, bB);
+      continue;
+    }
+    out.set(id, {
+      id,
+      x: bA.x + (bB.x - bA.x) * alpha,
+      y: bA.y + (bB.y - bA.y) * alpha,
+      z: bA.z + (bB.z - bA.z) * alpha,
+      vx: bA.vx + (bB.vx - bA.vx) * alpha,
+      vz: bA.vz + (bB.vz - bA.vz) * alpha,
+      pocketedId: bB.pocketedId,
+      pocketStage: bB.pocketStage,
+    });
+  }
+  return out;
+}
+
