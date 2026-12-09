@@ -4146,6 +4146,17 @@
               </span>
               <span id="titleStatsMeta" class="title-btn-sub">Break สูงสุด</span>
             </button>
+            <button type="button" id="titleInstallBtn" class="title-btn title-btn-secondary" hidden>
+              <span class="title-btn-main">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12" />
+                  <path d="M7 10l5 5 5-5" />
+                  <path d="M5 21h14" />
+                </svg>
+                ติดตั้งแอป
+              </span>
+              <span class="title-btn-sub">หน้าโฮม</span>
+            </button>
           </div>
         </div>
       </section>
@@ -7986,6 +7997,7 @@
       const titleStartAiMetaEl = document.getElementById('titleStartAiMeta');
       const titleStartViewBtnEl = document.getElementById('titleStartViewBtn');
       const titleStatsBtnEl = document.getElementById('titleStatsBtn');
+      const titleInstallBtnEl = document.getElementById('titleInstallBtn');
       const titleStatsMetaEl = document.getElementById('titleStatsMeta');
       const menuBackBtnEl = document.getElementById('menuBackBtn');
       const concedeFrameBtnEl = document.getElementById('concedeFrameBtn');
@@ -11055,6 +11067,41 @@
         titleStatsBtnEl.addEventListener('click', () => {
           snookerAudio.unlock();
           openStatsModal();
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const isStandaloneApp =
+        window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
+        Boolean(window.navigator.standalone);
+
+      if (!isStandaloneApp) {
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (titleInstallBtnEl) titleInstallBtnEl.hidden = false;
+        });
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          if (titleInstallBtnEl) titleInstallBtnEl.hidden = true;
+        });
+      }
+
+      titleInstallBtnEl?.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        snookerAudio.unlock();
+        try {
+          await deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+        } catch {}
+        deferredInstallPrompt = null;
+        titleInstallBtnEl.hidden = true;
+      });
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
         });
       }
 
