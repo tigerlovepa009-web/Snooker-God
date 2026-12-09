@@ -50,11 +50,22 @@ const CLIENT_ID_STORAGE_KEY = 'snooker_online_client_id_v1';
 let cachedClient: SupabaseClient | null = null;
 let inMemoryTabClientId: string | null = null;
 
+const DEFAULT_SUPABASE_URL = 'https://vssajtryojyaaiqxjhrg.supabase.co';
+const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_S_WFCBBs22hlyXJEx7eKEQ_X70K0SY7';
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (cachedClient) return cachedClient;
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
-  const url = env.VITE_SUPABASE_URL;
-  const key = env.VITE_SUPABASE_ANON_KEY;
+  const url =
+    env.VITE_SUPABASE_URL ||
+    env.NEXT_PUBLIC_SUPABASE_URL ||
+    DEFAULT_SUPABASE_URL;
+  const key =
+    env.VITE_SUPABASE_ANON_KEY ||
+    env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    DEFAULT_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
   cachedClient = createClient(url, key, {
     realtime: {
