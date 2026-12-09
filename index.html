@@ -10350,6 +10350,11 @@
         renderer.compile(scene, camera);
       }
 
+      const FIXED_PHYSICS_DT = 1 / 120;
+      const MAX_PHYSICS_STEPS_PER_FRAME = 8;
+      let physicsAccumulator = 0;
+      const prevStepBallPos = new Map();
+      let lastPhysicsAnyMoving = false;
       let frameId = 0;
       let renderBusy = false;
       let renderDirty = false;
@@ -10514,6 +10519,11 @@
                 }
               }
               snookerAudio.playCueStrike(potDemoActive ? 0.35 : strikePowerRatio || 0.5);
+              physicsAccumulator = 0;
+              lastPhysicsAnyMoving = true;
+              for (const b of simBalls) {
+                prevStepBallPos.set(b.id, { x: b.x, y: b.y, z: b.z });
+              }
               setPlayPhase('rolling');
               pullRatio = 0;
               strikePowerRatio = 0;
@@ -10547,31 +10557,46 @@
           if (playPhase === 'rolling') {
             const usePocketSlowMo =
               appMode === 'play' && postShotCam.mode === 'POCKET' && !isSoftwareGl;
-            const physDt = usePocketSlowMo ? dt * 0.76 : dt;
-            const anyMoving = stepTablePhysics(
-              simBalls,
-              physDt,
-              TABLE.ballRadius,
-              undefined,
-              physicsCallbacks,
-            );
-            for (const b of simBalls) {
-              const prev = prevBallPos.get(b.id);
-              const dx = b.x - prev.x;
-              const dy = b.y - prev.y;
-              const dz = b.z - prev.z;
-              const movedXZ = Math.hypot(dx, dz);
-              const movedAll = Math.hypot(dx, dy, dz);
-              const omega = computeBallAngularVelocity(b, TABLE.ballRadius);
-              const omegaMag = Math.hypot(omega.x, omega.y, omega.z);
+            const simTimeScale = usePocketSlowMo ? 0.76 : 1.0;
+            physicsAccumulator += dt * simTimeScale;
 
-              if (movedAll > 1e-6 || omegaMag > 1e-4) {
+            let steps = 0;
+            let anyMoving = lastPhysicsAnyMoving;
+            while (physicsAccumulator >= FIXED_PHYSICS_DT && steps < MAX_PHYSICS_STEPS_PER_FRAME) {
+              for (const b of simBalls) {
+                const slot = prevStepBallPos.get(b.id);
+                if (slot) {
+                  slot.x = b.x;
+                  slot.y = b.y;
+                  slot.z = b.z;
+                } else {
+                  prevStepBallPos.set(b.id, { x: b.x, y: b.y, z: b.z });
+                }
+              }
+              anyMoving = stepTablePhysics(
+                simBalls,
+                FIXED_PHYSICS_DT,
+                TABLE.ballRadius,
+                undefined,
+                physicsCallbacks,
+              );
+              lastPhysicsAnyMoving = anyMoving;
+              physicsAccumulator -= FIXED_PHYSICS_DT;
+              steps += 1;
+
+              for (const b of simBalls) {
+                const prev = prevBallPos.get(b.id);
+                const dx = b.x - prev.x;
+                const dy = b.y - prev.y;
+                const dz = b.z - prev.z;
+                const movedXZ = Math.hypot(dx, dz);
+                const omega = computeBallAngularVelocity(b, TABLE.ballRadius);
+                const omegaMag = Math.hypot(omega.x, omega.y, omega.z);
                 const mesh = ballMeshes.get(b.id);
                 if (mesh) {
-                  mesh.position.set(b.x, b.y, b.z);
                   if (!b.pocketedId && b.y >= 0 && omegaMag > 1e-4) {
                     rollAxis.set(omega.x, omega.y, omega.z).divideScalar(omegaMag);
-                    rollQuat.setFromAxisAngle(rollAxis, omegaMag * physDt);
+                    rollQuat.setFromAxisAngle(rollAxis, omegaMag * FIXED_PHYSICS_DT);
                     mesh.quaternion.premultiply(rollQuat).normalize();
                   } else if (b.pocketedId && b.pocketStage !== 'rest' && movedXZ > 1e-6) {
                     const rollScale = b.pocketStage === 'drop' ? 1.4 : 1.0;
@@ -10580,16 +10605,36 @@
                     mesh.quaternion.premultiply(rollQuat).normalize();
                   }
                 }
-                if (movedAll > 1e-6) {
-                  const shadow = ballShadows.get(b.id);
-                  if (shadow) {
-                    shadow.visible = !b.pocketedId && b.y >= 0;
-                    shadow.position.set(b.x + 0.016, 0.006, b.z + 0.018);
-                  }
-                  prev.x = b.x;
-                  prev.y = b.y;
-                  prev.z = b.z;
-                }
+                prev.x = b.x;
+                prev.y = b.y;
+                prev.z = b.z;
+              }
+              if (!anyMoving) {
+                physicsAccumulator = 0;
+                break;
+              }
+            }
+            if (steps >= MAX_PHYSICS_STEPS_PER_FRAME && physicsAccumulator >= FIXED_PHYSICS_DT) {
+              physicsAccumulator = 0;
+            }
+
+            const renderAlpha = anyMoving
+              ? Math.min(1, Math.max(0, physicsAccumulator / FIXED_PHYSICS_DT))
+              : 1;
+
+            for (const b of simBalls) {
+              const prevStep = prevStepBallPos.get(b.id);
+              const rx = prevStep && anyMoving ? prevStep.x + (b.x - prevStep.x) * renderAlpha : b.x;
+              const ry = prevStep && anyMoving ? prevStep.y + (b.y - prevStep.y) * renderAlpha : b.y;
+              const rz = prevStep && anyMoving ? prevStep.z + (b.z - prevStep.z) * renderAlpha : b.z;
+              const mesh = ballMeshes.get(b.id);
+              if (mesh) {
+                mesh.position.set(rx, ry, rz);
+              }
+              const shadow = ballShadows.get(b.id);
+              if (shadow) {
+                shadow.visible = !b.pocketedId && ry >= 0;
+                shadow.position.set(rx + 0.016, 0.006, rz + 0.018);
               }
             }
 
