@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for Mobile Landscape-Only App Mode in Royal Snooker 3D, covering automatic landscape orientation lock + PWA manifest + portrait rotate guard, two-column zero-scroll Title Screen beside the 3D table, thumb-zone Play Mode HUD & compact single-row controls, and 2-column landscape-safe modals.",
+  "updatedAt":  "2026-12-08T16:00:35.980493214Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

@@ -283,6 +283,7 @@ export interface PhysicsBall {
   spinVx?: number;
   spinVz?: number;
   spinSide?: number;
+  spinSideVel?: number;
   pocketedId?: string;
   pocketProgress?: number; // 0..1 drop through net & ring, 1..2 roll along 3-rail runner
   pocketStage?: 'drop' | 'rail' | 'rest';
@@ -442,6 +443,25 @@ export function applyCueSpin(
   cueBall.spinVx = dirX * surfaceRollSpeed;
   cueBall.spinVz = dirZ * surfaceRollSpeed;
   cueBall.spinSide = Math.abs(clampedX) > 0.04 ? clampedX : 0;
+  const tipOffsetX = Math.abs(clampedX) > 0.04 ? clampedX * WPBSA_STANDARDS.maxTipOffsetRatio : 0;
+  cueBall.spinSideVel = 2.5 * tipOffsetX * shotSpeed;
+}
+
+export function computeBallAngularVelocity(
+  ball: Pick<PhysicsBall, 'vx' | 'vz' | 'y' | 'spinVx' | 'spinVz' | 'spinSideVel' | 'pocketedId'>,
+  ballRadius = BALL_RADIUS,
+): Vec3 {
+  if (ball.pocketedId || ball.y < 0 || ballRadius <= 1e-6) {
+    return { x: 0, y: 0, z: 0 };
+  }
+  const sx = ball.spinVx !== undefined ? ball.spinVx : ball.vx;
+  const sz = ball.spinVz !== undefined ? ball.spinVz : ball.vz;
+  const sSide = ball.spinSideVel ?? 0;
+  return {
+    x: sz / ballRadius,
+    y: sSide / ballRadius,
+    z: -sx / ballRadius,
+  };
 }
 
 export function clampCueBallInDZone(
@@ -451,7 +471,7 @@ export function clampCueBallInDZone(
   ballRadius = BALL_RADIUS,
   spec: TableSpec = SNOOKER_TABLE_SPEC,
 ): { x: number; z: number } {
-  const maxD = spec.dRadius - ballRadius * 0.25;
+  const maxD = spec.dRadius;
   let x = Number.isFinite(desiredX) ? desiredX : 0;
   let z = Math.max(spec.baulkZ, Number.isFinite(desiredZ) ? desiredZ : spec.baulkZ + 0.65);
 
@@ -836,8 +856,16 @@ export function stepTablePhysics(
           b.spinSide * WPBSA_STANDARDS.swerveAccelUnits * Math.min(1, speed / 4.5);
         b.vx += rightX * swerveMag * dt;
         b.vz += rightZ * swerveMag * dt;
-        b.spinSide *= Math.exp(-0.85 * dt);
-        if (Math.abs(b.spinSide) < 0.01) b.spinSide = 0;
+        const sideDecay = Math.exp(-0.85 * dt);
+        b.spinSide *= sideDecay;
+        if (b.spinSideVel !== undefined) b.spinSideVel *= sideDecay;
+        if (Math.abs(b.spinSide) < 0.01) {
+          b.spinSide = 0;
+          b.spinSideVel = 0;
+        }
+      } else if (b.spinSideVel && Math.abs(b.spinSideVel) > 0.01) {
+        b.spinSideVel *= Math.exp(-0.85 * dt);
+        if (Math.abs(b.spinSideVel) <= 0.01) b.spinSideVel = 0;
       }
 
       b.x += b.vx * dt;
@@ -862,6 +890,7 @@ export function stepTablePhysics(
         delete b.spinVx;
         delete b.spinVz;
         b.spinSide = 0;
+        b.spinSideVel = 0;
         callbacks?.onPocketCapture?.(captured.id, b.id, speed);
         continue;
       }
@@ -887,6 +916,7 @@ export function stepTablePhysics(
             // Inward normal (+1, 0): right English (+spinSide) kicks toward -Z (shooter's right)
             b.vz -= b.spinSide * Math.max(imp * 0.24, 0.45 * Math.min(1, imp / 2));
             b.spinSide *= 0.48;
+            if (b.spinSideVel !== undefined) b.spinSideVel *= 0.48;
           }
           if (hasSpinVec) {
             b.spinVx = -(b.spinVx as number) * 0.45;
@@ -903,6 +933,7 @@ export function stepTablePhysics(
             // Inward normal (-1, 0): right English (+spinSide) kicks toward +Z (shooter's right)
             b.vz += b.spinSide * Math.max(imp * 0.24, 0.45 * Math.min(1, imp / 2));
             b.spinSide *= 0.48;
+            if (b.spinSideVel !== undefined) b.spinSideVel *= 0.48;
           }
           if (hasSpinVec) {
             b.spinVx = -(b.spinVx as number) * 0.45;
@@ -923,6 +954,7 @@ export function stepTablePhysics(
             // Inward normal (0, +1): right English (+spinSide) kicks toward +X (shooter's right)
             b.vx += b.spinSide * Math.max(imp * 0.24, 0.45 * Math.min(1, imp / 2));
             b.spinSide *= 0.48;
+            if (b.spinSideVel !== undefined) b.spinSideVel *= 0.48;
           }
           if (hasSpinVec) {
             b.spinVx = (b.spinVx as number) * 0.85;
@@ -939,6 +971,7 @@ export function stepTablePhysics(
             // Inward normal (0, -1): right English (+spinSide) kicks toward -X (shooter's right)
             b.vx -= b.spinSide * Math.max(imp * 0.24, 0.45 * Math.min(1, imp / 2));
             b.spinSide *= 0.48;
+            if (b.spinSideVel !== undefined) b.spinSideVel *= 0.48;
           }
           if (hasSpinVec) {
             b.spinVx = (b.spinVx as number) * 0.85;
@@ -973,6 +1006,7 @@ export function stepTablePhysics(
             b.spinVx = 0;
             b.spinVz = 0;
             b.spinSide = 0;
+            b.spinSideVel = 0;
           } else {
             const drop = (rollDecel + WPBSA_STANDARDS.viscousDragPerSec * curSpeed) * dt;
             if (drop >= curSpeed || curSpeed - drop <= stopSpeed) {
@@ -981,6 +1015,7 @@ export function stepTablePhysics(
               b.spinVx = 0;
               b.spinVz = 0;
               b.spinSide = 0;
+              b.spinSideVel = 0;
             } else {
               const scale = (curSpeed - drop) / curSpeed;
               b.vx *= scale;
@@ -999,6 +1034,7 @@ export function stepTablePhysics(
           b.spinVx = 0;
           b.spinVz = 0;
           b.spinSide = 0;
+          b.spinSideVel = 0;
         }
       } else {
         const newSpeed = Math.hypot(b.vx, b.vz);
@@ -1059,7 +1095,9 @@ export function stepTablePhysics(
             a.spinVz = 0;
           }
           if (a.spinSide) a.spinSide *= 0.65;
+          if (a.spinSideVel !== undefined) a.spinSideVel *= 0.65;
           if (c.spinSide) c.spinSide *= 0.65;
+          if (c.spinSideVel !== undefined) c.spinSideVel *= 0.65;
           callbacks?.onBallHit?.(-velAlongNormal, a.id, c.id);
         }
       }
@@ -1085,9 +1123,20 @@ export const PLAY_CAMERA_PITCH = {
   maxRad: 0.62, // ~35.5 deg standing peek to inspect pockets & ball clusters
 } as const;
 
+export const PLAY_CAMERA_ZOOM = {
+  minScale: 0.55, // zoomed in close behind cue ball
+  defaultScale: 1.0,
+  maxScale: 1.55, // zoomed out wide table view
+} as const;
+
 export function clampPlayPitch(pitchRad: number): number {
   if (!Number.isFinite(pitchRad)) return PLAY_CAMERA_PITCH.defaultRad;
   return Math.min(PLAY_CAMERA_PITCH.maxRad, Math.max(PLAY_CAMERA_PITCH.minRad, pitchRad));
+}
+
+export function clampPlayZoom(zoomScale: number): number {
+  if (!Number.isFinite(zoomScale)) return PLAY_CAMERA_ZOOM.defaultScale;
+  return Math.min(PLAY_CAMERA_ZOOM.maxScale, Math.max(PLAY_CAMERA_ZOOM.minScale, zoomScale));
 }
 
 export function computePlayCameraPose(
@@ -1096,10 +1145,13 @@ export function computePlayCameraPose(
   isRolling: boolean,
   aspect: number,
   pitchRad: number = PLAY_CAMERA_PITCH.defaultRad,
+  zoomScale: number = PLAY_CAMERA_ZOOM.defaultScale,
 ): { position: Vec3; target: Vec3 } {
   const dirX = Math.sin(aimAngle);
   const dirZ = Math.cos(aimAngle);
-  const compactFactor = aspect < 1 ? 1.18 : 1.0;
+  const safeAspect = Math.max(0.25, Number.isFinite(aspect) ? aspect : 16 / 9);
+  const compactFactor =
+    safeAspect < 1 ? 1.18 : safeAspect >= 1.9 ? 1.07 : 1.0;
 
   if (isRolling) {
     const backDist = 7.2 * compactFactor;
@@ -1119,10 +1171,11 @@ export function computePlayCameraPose(
   }
 
   const pitch = clampPlayPitch(pitchRad);
+  const zoom = clampPlayZoom(zoomScale);
   const t =
     (pitch - PLAY_CAMERA_PITCH.minRad) /
     (PLAY_CAMERA_PITCH.maxRad - PLAY_CAMERA_PITCH.minRad);
-  const orbitRadius = (5.05 + 1.35 * t) * compactFactor;
+  const orbitRadius = (5.05 + 1.35 * t) * compactFactor * zoom;
   const backDist = orbitRadius * Math.cos(pitch);
   const height = BALL_RADIUS + orbitRadius * Math.sin(pitch);
   const lookAhead = 3.6 + 1.6 * t;
@@ -1140,6 +1193,98 @@ export function computePlayCameraPose(
       z: cueBall.z + dirZ * lookAhead,
     },
   };
+}
+
+export function computeCutAngleCameraPose(
+  hitBall: Pick<PhysicsBall, 'x' | 'z'>,
+  objectDirX: number,
+  objectDirZ: number,
+  aspect: number,
+): { position: Vec3; target: Vec3 } {
+  const len = Math.hypot(objectDirX, objectDirZ) || 1;
+  const dirX = objectDirX / len;
+  const dirZ = objectDirZ / len;
+  const safeAspect = Math.max(0.25, Number.isFinite(aspect) ? aspect : 16 / 9);
+  const compactFactor =
+    safeAspect < 1 ? 1.15 : safeAspect >= 1.9 ? 1.06 : 1.0;
+
+  const backDist = 3.55 * compactFactor;
+  const height = 1.48 * compactFactor;
+  const lookAhead = 5.2;
+
+  return {
+    position: {
+      x: hitBall.x - dirX * backDist,
+      y: height,
+      z: hitBall.z - dirZ * backDist,
+    },
+    target: {
+      x: hitBall.x + dirX * lookAhead,
+      y: BALL_RADIUS * 0.8,
+      z: hitBall.z + dirZ * lookAhead,
+    },
+  };
+}
+
+export function computeTitleShowcaseFraming(
+  aspect: number,
+  isCompactLandscape = false,
+  fovDeg = 40,
+): FramingResult {
+  const safeAspect = Math.max(0.25, Number.isFinite(aspect) ? aspect : 16 / 9);
+  const base = computeResponsiveFraming(safeAspect, fovDeg);
+  if (isCompactLandscape && safeAspect >= 1.3) {
+    // Mobile landscape 2-column split: left ~44% setup panel, right-top open 3D table showcase,
+    // right-bottom compact action CTA cluster -> nudge table slightly right & higher in frame.
+    const shiftX = -3.85;
+    const shiftY = -0.95;
+    const shiftZ = 1.45;
+    return {
+      distance: base.distance,
+      target: {
+        x: base.target.x + shiftX,
+        y: base.target.y + shiftY,
+        z: base.target.z - 0.35,
+      },
+      position: {
+        x: base.position.x + shiftX - 1.15,
+        y: Math.max(2.6, base.position.y - 0.65),
+        z: base.position.z + shiftZ,
+      },
+    };
+  }
+  if (safeAspect >= 1.15) {
+    const shiftX = -4.2;
+    return {
+      distance: base.distance,
+      target: {
+        x: base.target.x + shiftX,
+        y: base.target.y,
+        z: base.target.z - 0.3,
+      },
+      position: {
+        x: base.position.x + shiftX - 1.1,
+        y: base.position.y - 1.2,
+        z: base.position.z + 0.8,
+      },
+    };
+  }
+  if (safeAspect < 0.85) {
+    return {
+      distance: base.distance,
+      target: {
+        x: base.target.x,
+        y: base.target.y,
+        z: base.target.z + 5.2,
+      },
+      position: {
+        x: base.position.x,
+        y: base.position.y + 1.4,
+        z: base.position.z + 3.6,
+      },
+    };
+  }
+  return base;
 }
 
 export type PostShotCameraMode = 'AIM' | 'POCKET' | 'OVERHEAD';
@@ -1631,6 +1776,937 @@ export function applyPocketedBallScore(
     lastPotPoints: points,
     lastPotBallId: ballId,
     pottedCount: state.pottedCount + (points > 0 ? 1 : 0),
+  };
+}
+
+export const AIM_TUNING = {
+  slowSensitivityRadPerPx: 0.0011,
+  fastSensitivityRadPerPx: 0.0044,
+  slowThresholdPx: 2,
+  fastThresholdPx: 24,
+  fineAimMultiplier: 0.25,
+  arrowTapStepRad: 0.004,
+  arrowHoldRadPerSec: 0.58,
+  pitchDeadzonePx: 1.5,
+  pitchHorizontalDominanceRatio: 1.15,
+  pitchSensitivityRadPerPx: 0.0024,
+  zoomSensitivityScalePerPx: 0.0045,
+  objectGuideLength: 5.8,
+  deflectGuideLength: 1.45,
+} as const;
+
+export function computeAimDeltaAngle(dx: number, fineAim = false): number {
+  if (!Number.isFinite(dx) || dx === 0) return 0;
+  const absDx = Math.abs(dx);
+  const span = Math.max(1e-5, AIM_TUNING.fastThresholdPx - AIM_TUNING.slowThresholdPx);
+  const t = Math.max(0, Math.min(1, (absDx - AIM_TUNING.slowThresholdPx) / span));
+  const smoothT = t * t * (3 - 2 * t);
+  const radPerPx =
+    AIM_TUNING.slowSensitivityRadPerPx +
+    smoothT * (AIM_TUNING.fastSensitivityRadPerPx - AIM_TUNING.slowSensitivityRadPerPx);
+  const scale = fineAim ? AIM_TUNING.fineAimMultiplier : 1;
+  return -dx * radPerPx * scale;
+}
+
+export function computePitchDelta(dx: number, dy: number, fineAim = false): number {
+  if (fineAim || !Number.isFinite(dy) || dy === 0) return 0;
+  const absDx = Number.isFinite(dx) ? Math.abs(dx) : 0;
+  const absDy = Math.abs(dy);
+  const threshold = Math.max(
+    AIM_TUNING.pitchDeadzonePx,
+    absDx * AIM_TUNING.pitchHorizontalDominanceRatio,
+  );
+  if (absDy <= threshold) return 0;
+  const effectiveDy = absDy - threshold;
+  return -Math.sign(dy) * effectiveDy * AIM_TUNING.pitchSensitivityRadPerPx;
+}
+
+export function computeZoomDelta(dx: number, dy: number, fineAim = false): number {
+  if (fineAim || !Number.isFinite(dy) || dy === 0) return 0;
+  const absDx = Number.isFinite(dx) ? Math.abs(dx) : 0;
+  const absDy = Math.abs(dy);
+  const threshold = Math.max(
+    AIM_TUNING.pitchDeadzonePx,
+    absDx * AIM_TUNING.pitchHorizontalDominanceRatio,
+  );
+  if (absDy <= threshold) return 0;
+  const effectiveDy = absDy - threshold;
+  // Drag up (dy < 0) zooms out (+scale), drag down (dy > 0) zooms in (-scale)
+  return -Math.sign(dy) * effectiveDy * AIM_TUNING.zoomSensitivityScalePerPx;
+}
+
+export function computeArrowAimStep(
+  direction: -1 | 0 | 1,
+  fineAim = false,
+  holdDt?: number,
+): number {
+  if (direction === 0) return 0;
+  const scale = fineAim ? AIM_TUNING.fineAimMultiplier : 1;
+  if (holdDt !== undefined) {
+    if (!Number.isFinite(holdDt) || holdDt <= 0) return 0;
+    return direction * AIM_TUNING.arrowHoldRadPerSec * scale * holdDt;
+  }
+  return direction * AIM_TUNING.arrowTapStepRad * scale;
+}
+
+export function clampRayToTableBed(
+  startX: number,
+  startZ: number,
+  dirX: number,
+  dirZ: number,
+  maxLength: number,
+  ballRadius = BALL_RADIUS,
+  spec: TableSpec = SNOOKER_TABLE_SPEC,
+): { endX: number; endZ: number; length: number } {
+  const safeMax = Number.isFinite(maxLength) && maxLength > 0 ? maxLength : 0;
+  const minX = -spec.bedWidth / 2 + ballRadius;
+  const maxX = spec.bedWidth / 2 - ballRadius;
+  const minZ = -spec.bedLength / 2 + ballRadius;
+  const maxZ = spec.bedLength / 2 - ballRadius;
+
+  let bestT = safeMax;
+  if (dirX > 1e-7) bestT = Math.min(bestT, Math.max(0, (maxX - startX) / dirX));
+  else if (dirX < -1e-7) bestT = Math.min(bestT, Math.max(0, (minX - startX) / dirX));
+
+  if (dirZ > 1e-7) bestT = Math.min(bestT, Math.max(0, (maxZ - startZ) / dirZ));
+  else if (dirZ < -1e-7) bestT = Math.min(bestT, Math.max(0, (minZ - startZ) / dirZ));
+
+  const length = Math.max(0, Number.isFinite(bestT) ? bestT : 0);
+  return {
+    endX: startX + dirX * length,
+    endZ: startZ + dirZ * length,
+    length,
+  };
+}
+
+export const AIM_GUIDE_DISTANCE = {
+  closeHideDist: 2.3,
+  farFullDist: 3.5,
+} as const;
+
+export function computeAimGuideVisibility(distance: number): number {
+  if (!Number.isFinite(distance) || distance <= AIM_GUIDE_DISTANCE.closeHideDist) {
+    return 0;
+  }
+  if (distance >= AIM_GUIDE_DISTANCE.farFullDist) {
+    return 1;
+  }
+  const t =
+    (distance - AIM_GUIDE_DISTANCE.closeHideDist) /
+    (AIM_GUIDE_DISTANCE.farFullDist - AIM_GUIDE_DISTANCE.closeHideDist);
+  return t * t * (3 - 2 * t);
+}
+
+export function computeCueSpinFromOffset(
+  dxPx: number,
+  dyPx: number,
+  maxRadiusPx: number,
+  deadzoneRatio = 0.14,
+): { x: number; y: number } {
+  if (!Number.isFinite(dxPx) || !Number.isFinite(dyPx) || !Number.isFinite(maxRadiusPx) || maxRadiusPx <= 0) {
+    return { x: 0, y: 0 };
+  }
+  let nx = dxPx / maxRadiusPx;
+  let ny = -dyPx / maxRadiusPx;
+  const len = Math.hypot(nx, ny);
+  if (len < deadzoneRatio) {
+    return { x: 0, y: 0 };
+  }
+  if (len > 1) {
+    nx /= len;
+    ny /= len;
+  }
+  return { x: nx, y: ny };
+}
+
+export function computeCueSpinFromDelta(
+  startSpinX: number,
+  startSpinY: number,
+  dxPx: number,
+  dyPx: number,
+  dialRadiusPx: number,
+  deadzoneRatio = 0.08,
+): { x: number; y: number } {
+  const baseX = Number.isFinite(startSpinX) ? startSpinX : 0;
+  const baseY = Number.isFinite(startSpinY) ? startSpinY : 0;
+  const deltaX = Number.isFinite(dxPx) && dialRadiusPx > 0 ? dxPx / dialRadiusPx : 0;
+  const deltaY = Number.isFinite(dyPx) && dialRadiusPx > 0 ? -dyPx / dialRadiusPx : 0;
+  let nx = baseX + deltaX;
+  let ny = baseY + deltaY;
+  const len = Math.hypot(nx, ny);
+  if (len < deadzoneRatio) {
+    return { x: 0, y: 0 };
+  }
+  if (len > 1) {
+    nx /= len;
+    ny /= len;
+  }
+  return { x: nx, y: ny };
+}
+
+export function formatCueSpinLabel(
+  spinX: number,
+  spinY: number,
+): { title: string; detail: string } {
+  const x = Number.isFinite(spinX) ? spinX : 0;
+  const y = Number.isFinite(spinY) ? spinY : 0;
+  const mag = Math.hypot(x, y);
+  if (mag < 0.08) {
+    return { title: 'จุดกลาง', detail: 'แทงกลางลูก' };
+  }
+
+  let title = 'จุดกลาง';
+  if (Math.abs(y) >= Math.abs(x)) {
+    if (y > 0) title = 'ตามลูก';
+    else title = Math.abs(y) >= 0.65 ? 'สกรูเต็ม' : 'สกรูเบา';
+  } else {
+    title = x < 0 ? 'ไซด์ซ้าย' : 'ไซด์ขวา';
+  }
+
+  const parts: string[] = [];
+  const yPct = Math.round(Math.abs(y) * 100);
+  const xPct = Math.round(Math.abs(x) * 100);
+  if (yPct >= 8) {
+    parts.push(`${y > 0 ? 'บน' : 'ล่าง'} ${yPct}%`);
+  }
+  if (xPct >= 8) {
+    parts.push(`${x < 0 ? 'ซ้าย' : 'ขวา'} ${xPct}%`);
+  }
+  return {
+    title,
+    detail: parts.length > 0 ? parts.join(' · ') : 'แทงกลางลูก',
+  };
+}
+
+export const SNOOKER_COLOUR_IDS = ['yellow', 'green', 'brown', 'blue', 'pink', 'black'] as const;
+export type SnookerColourId = (typeof SNOOKER_COLOUR_IDS)[number];
+
+export const SNOOKER_SPOT_PRIORITY_ORDER: readonly SnookerColourId[] = [
+  'black',
+  'pink',
+  'blue',
+  'brown',
+  'green',
+  'yellow',
+];
+
+export type SnookerFramePhase = 'reds_cycle' | 'post_last_red_colour' | 'clearing' | 'frame_over';
+export type SnookerTarget = 'red' | 'colour' | SnookerColourId | 'none';
+
+export function isSnookerRedId(ballId: string): boolean {
+  return ballId === 'red' || ballId.startsWith('red_');
+}
+
+export function isSnookerColourId(ballId: string): ballId is SnookerColourId {
+  return (SNOOKER_COLOUR_IDS as readonly string[]).includes(ballId);
+}
+
+export function getSnookerBallThaiLabel(ballId: string): string {
+  if (isSnookerRedId(ballId)) return 'ลูกแดง';
+  switch (ballId) {
+    case 'yellow':
+      return 'ลูกเหลือง';
+    case 'green':
+      return 'ลูกเขียว';
+    case 'brown':
+      return 'ลูกน้ำตาล';
+    case 'blue':
+      return 'ลูกน้ำเงิน';
+    case 'pink':
+      return 'ลูกชมพู';
+    case 'black':
+      return 'ลูกดำ';
+    case 'cue':
+      return 'ลูกขาว';
+    case 'colour':
+      return 'ลูกสี';
+    default:
+      return ballId;
+  }
+}
+
+export function getSnookerBallSwatchHex(target: SnookerTarget): string {
+  switch (target) {
+    case 'red':
+      return '#c62828';
+    case 'yellow':
+      return '#eab308';
+    case 'green':
+      return '#059669';
+    case 'brown':
+      return '#9a4319';
+    case 'blue':
+      return '#2563eb';
+    case 'pink':
+      return '#f472b6';
+    case 'black':
+      return '#1f2937';
+    case 'colour':
+      return 'conic-gradient(#eab308, #059669, #9a4319, #2563eb, #f472b6, #1f2937, #eab308)';
+    default:
+      return '#9ca3af';
+  }
+}
+
+export function getPlayFramePlacements(r = BALL_RADIUS): BallPlacement[] {
+  return getStandardSnookerBallPlacements(r).map((b) =>
+    b.id === 'yellow'
+      ? {
+          ...b,
+          x: SNOOKER_TABLE_SPEC.spots.yellow.x,
+          y: r,
+          z: SNOOKER_TABLE_SPEC.spots.yellow.z,
+        }
+      : b,
+  );
+}
+
+export function isSpotPositionClear(
+  x: number,
+  z: number,
+  balls: readonly PhysicsBall[],
+  ignoreBallId: string,
+  spec: TableSpec = SNOOKER_TABLE_SPEC,
+  ballRadius = BALL_RADIUS,
+): boolean {
+  const maxX = spec.bedWidth / 2 - ballRadius - 0.004;
+  const maxZ = spec.bedLength / 2 - ballRadius - 0.004;
+  if (Math.abs(x) > maxX || Math.abs(z) > maxZ) {
+    return false;
+  }
+  const minSepSq = Math.pow(ballRadius * 2 + 0.003, 2);
+  for (const b of balls) {
+    if (b.id === ignoreBallId || b.pocketedId || b.y < 0) continue;
+    const dx = b.x - x;
+    const dz = b.z - z;
+    if (dx * dx + dz * dz < minSepSq) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export interface RespotPositionResult {
+  x: number;
+  z: number;
+  spotUsed: SnookerColourId | 'top_line' | 'fallback';
+}
+
+export function resolveColourRespotPosition(
+  ballId: SnookerColourId,
+  balls: readonly PhysicsBall[],
+  spec: TableSpec = SNOOKER_TABLE_SPEC,
+  ballRadius = BALL_RADIUS,
+): RespotPositionResult {
+  const ownSpot = spec.spots[ballId];
+  if (isSpotPositionClear(ownSpot.x, ownSpot.z, balls, ballId, spec, ballRadius)) {
+    return { x: ownSpot.x, z: ownSpot.z, spotUsed: ballId };
+  }
+
+  for (const candidate of SNOOKER_SPOT_PRIORITY_ORDER) {
+    if (candidate === ballId) continue;
+    const spot = spec.spots[candidate];
+    if (isSpotPositionClear(spot.x, spot.z, balls, ballId, spec, ballRadius)) {
+      return { x: spot.x, z: spot.z, spotUsed: candidate };
+    }
+  }
+
+  // WPBSA Rule 3.7(c): all 6 spots occupied -> place as near as possible to own spot toward top cushion (-Z)
+  const minZ = -(spec.bedLength / 2 - ballRadius - 0.006);
+  const maxZ = spec.bedLength / 2 - ballRadius - 0.006;
+  const step = 0.01;
+  for (let z = ownSpot.z - step; z >= minZ; z -= step) {
+    if (isSpotPositionClear(ownSpot.x, z, balls, ballId, spec, ballRadius)) {
+      return { x: ownSpot.x, z, spotUsed: 'top_line' };
+    }
+  }
+  for (let z = ownSpot.z + step; z <= maxZ; z += step) {
+    if (isSpotPositionClear(ownSpot.x, z, balls, ballId, spec, ballRadius)) {
+      return { x: ownSpot.x, z, spotUsed: 'top_line' };
+    }
+  }
+
+  // Emergency radial spiral if an entire vertical line is packed
+  for (let radius = step; radius <= 3.0; radius += 0.04) {
+    for (let a = 0; a < 16; a++) {
+      const ang = (a / 16) * Math.PI * 2;
+      const cx = ownSpot.x + Math.cos(ang) * radius;
+      const cz = ownSpot.z + Math.sin(ang) * radius;
+      if (isSpotPositionClear(cx, cz, balls, ballId, spec, ballRadius)) {
+        return { x: cx, z: cz, spotUsed: 'fallback' };
+      }
+    }
+  }
+
+  return { x: ownSpot.x, z: ownSpot.z, spotUsed: ballId };
+}
+
+export interface RespottedBallRecord {
+  ballId: SnookerColourId;
+  x: number;
+  z: number;
+  spotUsed: RespotPositionResult['spotUsed'];
+}
+
+export function respotColourBallsInOrder(
+  ballIds: readonly string[],
+  balls: PhysicsBall[],
+  spec: TableSpec = SNOOKER_TABLE_SPEC,
+  ballRadius = BALL_RADIUS,
+): RespottedBallRecord[] {
+  const uniqueColours = Array.from(new Set(ballIds.filter(isSnookerColourId)));
+  uniqueColours.sort((a, b) => getSnookerBallPointValue(b) - getSnookerBallPointValue(a));
+
+  const touchedPockets = new Set<string>();
+  const respotted: RespottedBallRecord[] = [];
+
+  for (const colourId of uniqueColours) {
+    const ball = balls.find((b) => b.id === colourId);
+    if (!ball) continue;
+    if (ball.pocketedId) {
+      touchedPockets.add(ball.pocketedId);
+    }
+
+    const pos = resolveColourRespotPosition(colourId, balls, spec, ballRadius);
+    ball.x = pos.x;
+    ball.y = ballRadius;
+    ball.z = pos.z;
+    ball.vx = 0;
+    ball.vz = 0;
+    delete ball.spinVx;
+    delete ball.spinVz;
+    delete ball.spinSide;
+    delete ball.spinSideVel;
+    delete ball.pocketedId;
+    delete ball.pocketProgress;
+    delete ball.pocketStage;
+    delete ball.pocketDropVy;
+    delete ball.pocketRailDist;
+    delete ball.pocketRailVel;
+    delete ball.pocketSlot;
+    delete ball.pocketEntryX;
+    delete ball.pocketEntryZ;
+    delete ball.pocketEntrySpeed;
+
+    respotted.push({
+      ballId: colourId,
+      x: pos.x,
+      z: pos.z,
+      spotUsed: pos.spotUsed,
+    });
+  }
+
+  // Re-compact runner-rail slots in any pocket from which a colour ball was removed
+  for (const pocketId of touchedPockets) {
+    const remaining = balls
+      .filter((b) => b.pocketedId === pocketId)
+      .sort((a, b) => (a.pocketSlot ?? 0) - (b.pocketSlot ?? 0));
+    remaining.forEach((b, idx) => {
+      const slot = Math.min(3, idx);
+      b.pocketSlot = slot;
+      if (b.pocketStage === 'rest' || (b.pocketProgress ?? 0) >= 2) {
+        const restPos = computePocketedBallPosition(
+          pocketId,
+          2,
+          b.pocketEntryX ?? 0,
+          b.pocketEntryZ ?? 0,
+          slot,
+          ballRadius,
+          spec,
+        );
+        b.x = restPos.x;
+        b.y = restPos.y;
+        b.z = restPos.z;
+      }
+    });
+  }
+
+  return respotted;
+}
+
+export interface ShotEvaluationTelemetry {
+  firstContactBallId: string | null;
+  pocketedIds: readonly string[];
+  cueScratched: boolean;
+}
+
+export interface SnookerFrameEvent {
+  type: 'pot' | 'foul' | 'miss' | 'frame_over';
+  points: number;
+  foulPenalty: number;
+  reason?: string;
+  pottedLabels: string[];
+  respotted: RespottedBallRecord[];
+  wasFreeBall?: boolean;
+}
+
+export interface SnookerFrameState {
+  phase: SnookerFramePhase;
+  target: SnookerTarget;
+  playerScore: number;
+  opponentScore: number;
+  currentBreak: number;
+  highBreak: number;
+  redsRemaining: number;
+  freeBallActive: boolean;
+  lastEvent: SnookerFrameEvent | null;
+}
+
+export function createInitialSnookerFrameState(): SnookerFrameState {
+  return {
+    phase: 'reds_cycle',
+    target: 'red',
+    playerScore: 0,
+    opponentScore: 0,
+    currentBreak: 0,
+    highBreak: 0,
+    redsRemaining: 15,
+    freeBallActive: false,
+    lastEvent: null,
+  };
+}
+
+export function countRedsOnTable(balls: readonly PhysicsBall[]): number {
+  let count = 0;
+  for (const b of balls) {
+    if (!b.pocketedId && b.y >= 0 && isSnookerRedId(b.id)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+export function getFreeBallPointValue(
+  frame: Pick<SnookerFrameState, 'phase' | 'target'>,
+): number {
+  if (frame.target === 'red') return SNOOKER_BALL_POINTS.red;
+  if (frame.phase === 'clearing' && isSnookerColourId(frame.target)) {
+    return getSnookerBallPointValue(frame.target);
+  }
+  return SNOOKER_BALL_POINTS.red;
+}
+
+export function computeRemainingPointsOnTable(
+  frame: Pick<SnookerFrameState, 'phase'> &
+    Partial<Pick<SnookerFrameState, 'freeBallActive' | 'target'>>,
+  balls: readonly PhysicsBall[],
+): number {
+  if (frame.phase === 'frame_over') return 0;
+
+  const reds = countRedsOnTable(balls);
+  const allColoursTotal = 27; // 2 + 3 + 4 + 5 + 6 + 7
+  const freeBallBonus = frame.freeBallActive
+    ? frame.target === 'red'
+      ? 8
+      : frame.phase === 'clearing' && frame.target && isSnookerColourId(frame.target)
+        ? getSnookerBallPointValue(frame.target)
+        : 0
+    : 0;
+
+  if (frame.phase === 'post_last_red_colour') {
+    return 7 + allColoursTotal;
+  }
+
+  if (frame.phase === 'reds_cycle') {
+    return reds * 8 + allColoursTotal + freeBallBonus;
+  }
+
+  // clearing phase: sum remaining colour balls still on table
+  let colourPts = 0;
+  for (const cid of SNOOKER_COLOUR_IDS) {
+    const b = balls.find((ball) => ball.id === cid);
+    if (b && !b.pocketedId && b.y >= 0) {
+      colourPts += getSnookerBallPointValue(cid);
+    }
+  }
+  return reds * 8 + colourPts + freeBallBonus;
+}
+
+function isRayCorridorBlocked(
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  balls: readonly PhysicsBall[],
+  ignoreIds: ReadonlySet<string>,
+  minClearDist: number,
+): boolean {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const lenSq = vx * vx + vz * vz;
+  if (lenSq <= 1e-8) return false;
+  const minClearSq = minClearDist * minClearDist;
+  for (const b of balls) {
+    if (b.pocketedId || b.y < 0 || ignoreIds.has(b.id)) continue;
+    const t = Math.max(0, Math.min(1, ((b.x - ax) * vx + (b.z - az) * vz) / lenSq));
+    const px = ax + vx * t;
+    const pz = az + vz * t;
+    const dSq = (b.x - px) * (b.x - px) + (b.z - pz) * (b.z - pz);
+    if (dSq < minClearSq) return true;
+  }
+  return false;
+}
+
+/**
+ * Checks official WPBSA Rule 3.10: a player is snookered when the cue ball
+ * cannot strike ANY ball-on directly in a straight line on both extreme edges.
+ */
+export function isCueBallSnookered(
+  cueBall: Pick<PhysicsBall, 'x' | 'z' | 'y' | 'pocketedId'> | null | undefined,
+  balls: readonly PhysicsBall[],
+  target: SnookerTarget,
+  ballRadius = BALL_RADIUS,
+): boolean {
+  if (!cueBall || cueBall.pocketedId || cueBall.y < 0) return false;
+  if (target === 'none') return false;
+
+  const activeBalls = balls.filter((b) => !b.pocketedId && b.y >= 0 && b.id !== 'cue');
+  const targets =
+    target === 'red'
+      ? activeBalls.filter((b) => isSnookerRedId(b.id))
+      : target === 'colour'
+        ? activeBalls.filter((b) => isSnookerColourId(b.id))
+        : isSnookerColourId(target)
+          ? activeBalls.filter((b) => b.id === target)
+          : [];
+
+  if (targets.length === 0) return false;
+
+  const edgeClearRadius = ballRadius * 1.98;
+  const edgeSweepRadius = ballRadius * 1.98;
+
+  for (const tb of targets) {
+    const dx = tb.x - cueBall.x;
+    const dz = tb.z - cueBall.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist <= edgeSweepRadius + 1e-4) {
+      // Touching or near-touching ball-on: both extreme edges are open
+      return false;
+    }
+
+    const baseAngle = Math.atan2(dx, dz);
+    const sinPhi = Math.min(0.995, edgeSweepRadius / dist);
+    const tangentDist = Math.sqrt(Math.max(0, dist * dist - (sinPhi * dist) ** 2));
+    const phi = Math.asin(sinPhi);
+    const ignore = new Set(['cue', tb.id]);
+
+    let bothEdgesOpen = true;
+    for (const side of [-1, 1] as const) {
+      const ang = baseAngle + side * phi;
+      const gx = cueBall.x + Math.sin(ang) * tangentDist;
+      const gz = cueBall.z + Math.cos(ang) * tangentDist;
+      if (isRayCorridorBlocked(cueBall.x, cueBall.z, gx, gz, balls, ignore, edgeClearRadius)) {
+        bothEdgesOpen = false;
+        break;
+      }
+    }
+
+    if (bothEdgesOpen) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+export function evaluateSnookerShotOutcome(
+  state: SnookerFrameState,
+  telemetry: ShotEvaluationTelemetry,
+  ballsAfterShot: readonly PhysicsBall[],
+): {
+  nextState: SnookerFrameState;
+  coloursToRespot: SnookerColourId[];
+  isFoul: boolean;
+} {
+  const redsLeft = countRedsOnTable(ballsAfterShot);
+  const nonCuePocketed = telemetry.pocketedIds.filter((id) => id !== 'cue');
+  const pottedReds = nonCuePocketed.filter(isSnookerRedId);
+  const pottedColours = Array.from(new Set(nonCuePocketed.filter(isSnookerColourId)));
+  const firstContact = telemetry.firstContactBallId;
+  const isFreeBallShot = Boolean(state.freeBallActive) && (state.target === 'red' || state.phase === 'clearing');
+
+  const targetValue =
+    state.target === 'red' || state.target === 'colour' || state.target === 'none'
+      ? 1
+      : getSnookerBallPointValue(state.target);
+  const firstContactValue = firstContact ? getSnookerBallPointValue(firstContact) : 0;
+  const maxPottedValue = nonCuePocketed.reduce(
+    (mx, id) => Math.max(mx, getSnookerBallPointValue(id)),
+    0,
+  );
+
+  let isFoul = false;
+  let foulReason = '';
+  let freeBallNominatedId: string | null = null;
+  let freeBallRespottedColour: SnookerColourId | null = null;
+
+  if (telemetry.cueScratched) {
+    isFoul = true;
+    foulReason = 'ลูกขาวลงหลุม';
+  } else if (!firstContact) {
+    isFoul = true;
+    foulReason = 'แทงไม่โดนลูกเป้า';
+  } else if (isFreeBallShot) {
+    freeBallNominatedId = firstContact;
+    if (state.target === 'red') {
+      if (isSnookerColourId(firstContact)) {
+        // Free ball on Reds: nominated a colour as red-equivalent (1 pt)
+        if (pottedColours.some((c) => c !== firstContact)) {
+          const wrongC = pottedColours.find((c) => c !== firstContact)!;
+          isFoul = true;
+          foulReason = `ลง${getSnookerBallThaiLabel(wrongC)}ผิดกติกา Free Ball`;
+        } else if (pottedColours.includes(firstContact)) {
+          freeBallRespottedColour = firstContact;
+        }
+      } else {
+        // Hit a real red during Free Ball on Reds
+        if (pottedColours.length > 0) {
+          isFoul = true;
+          foulReason = `ลง${getSnookerBallThaiLabel(pottedColours[0])}ผิดกติกา`;
+        }
+      }
+    } else if (state.phase === 'clearing' && isSnookerColourId(state.target)) {
+      if (firstContact === state.target) {
+        if (pottedReds.length > 0 || pottedColours.some((c) => c !== state.target)) {
+          const wrongId = pottedColours.find((c) => c !== state.target) ?? pottedReds[0];
+          isFoul = true;
+          foulReason = `ลง${getSnookerBallThaiLabel(wrongId)}ผิดลำดับ`;
+        }
+      } else if (isSnookerColourId(firstContact)) {
+        // Free ball in clearing phase: nominated another colour worth target's value
+        if (pottedReds.length > 0 || pottedColours.some((c) => c !== firstContact && c !== state.target)) {
+          const wrongId =
+            pottedColours.find((c) => c !== firstContact && c !== state.target) ?? pottedReds[0];
+          isFoul = true;
+          foulReason = `ลง${getSnookerBallThaiLabel(wrongId)}ผิดกติกา Free Ball`;
+        } else if (pottedColours.includes(firstContact)) {
+          freeBallRespottedColour = firstContact;
+        }
+      }
+    }
+  } else if (state.target === 'red') {
+    if (!isSnookerRedId(firstContact)) {
+      isFoul = true;
+      foulReason = `โดน${getSnookerBallThaiLabel(firstContact)}ก่อนลูกแดง`;
+    } else if (pottedColours.length > 0) {
+      isFoul = true;
+      foulReason = `ลง${getSnookerBallThaiLabel(pottedColours[0])}ผิดกติกา`;
+    }
+  } else if (state.target === 'colour') {
+    if (!isSnookerColourId(firstContact)) {
+      isFoul = true;
+      foulReason = 'รอบลูกสีแต่โดนลูกแดงก่อน';
+    } else if (pottedReds.length > 0) {
+      isFoul = true;
+      foulReason = 'ลงลูกแดงในรอบลูกสี';
+    } else if (pottedColours.length > 1) {
+      isFoul = true;
+      foulReason = 'ลงลูกสีพร้อมกันหลายลูก';
+    } else if (pottedColours.length === 1 && pottedColours[0] !== firstContact) {
+      isFoul = true;
+      foulReason = `โดน${getSnookerBallThaiLabel(firstContact)}แต่ลง${getSnookerBallThaiLabel(pottedColours[0])}`;
+    }
+  } else if (state.phase === 'clearing' && isSnookerColourId(state.target)) {
+    if (firstContact !== state.target) {
+      isFoul = true;
+      foulReason = `ต้องโดน${getSnookerBallThaiLabel(state.target)}ก่อน`;
+    } else if (pottedReds.length > 0 || pottedColours.some((c) => c !== state.target)) {
+      const wrongId = pottedColours.find((c) => c !== state.target) ?? pottedReds[0];
+      isFoul = true;
+      foulReason = `ลง${getSnookerBallThaiLabel(wrongId)}ผิดลำดับ`;
+    }
+  }
+
+  // Decide which colours must respot
+  let coloursToRespot: SnookerColourId[] = [];
+  if (isFoul) {
+    coloursToRespot = [...pottedColours];
+  } else if (state.phase === 'reds_cycle' || state.phase === 'post_last_red_colour') {
+    coloursToRespot = [...pottedColours];
+  } else if (freeBallRespottedColour) {
+    coloursToRespot = [freeBallRespottedColour];
+  }
+
+  // Compute lowest remaining colour on bed (including colours that will respot)
+  const respotSet = new Set<string>(coloursToRespot);
+  const nextClearingColour =
+    SNOOKER_COLOUR_IDS.find((cid) => {
+      if (respotSet.has(cid)) return true;
+      const b = ballsAfterShot.find((ball) => ball.id === cid);
+      return Boolean(b && !b.pocketedId && b.y >= 0);
+    }) ?? null;
+
+  if (isFoul) {
+    const penalty = Math.max(4, targetValue, firstContactValue, maxPottedValue);
+    let nextPhase: SnookerFramePhase = state.phase;
+    let nextTarget: SnookerTarget = state.target;
+
+    if (redsLeft > 0) {
+      nextPhase = 'reds_cycle';
+      nextTarget = 'red';
+    } else if (nextClearingColour) {
+      nextPhase = 'clearing';
+      nextTarget = nextClearingColour;
+    } else {
+      nextPhase = 'frame_over';
+      nextTarget = 'none';
+    }
+
+    return {
+      isFoul: true,
+      coloursToRespot,
+      nextState: {
+        phase: nextPhase,
+        target: nextTarget,
+        playerScore: state.playerScore,
+        opponentScore: state.opponentScore + penalty,
+        currentBreak: 0,
+        highBreak: state.highBreak,
+        redsRemaining: redsLeft,
+        freeBallActive: false,
+        lastEvent: {
+          type: 'foul',
+          points: 0,
+          foulPenalty: penalty,
+          reason: foulReason,
+          pottedLabels: nonCuePocketed.map(getSnookerBallThaiLabel),
+          respotted: [],
+          wasFreeBall: isFreeBallShot,
+        },
+      },
+    };
+  }
+
+  // Legal shot (pot or clean safety/miss)
+  let gainedPoints = 0;
+  let pottedLabels: string[] = [];
+  let pottedAsFreeBallColour = false;
+
+  if (isFreeBallShot) {
+    if (state.target === 'red') {
+      if (freeBallRespottedColour) {
+        gainedPoints = SNOOKER_BALL_POINTS.red + pottedReds.length * SNOOKER_BALL_POINTS.red;
+        pottedLabels = [
+          pottedReds.length > 0
+            ? `Free Ball (${getSnookerBallThaiLabel(freeBallRespottedColour)}) + ลูกแดง ×${pottedReds.length}`
+            : `Free Ball (${getSnookerBallThaiLabel(freeBallRespottedColour)})`,
+        ];
+        pottedAsFreeBallColour = true;
+      } else if (pottedReds.length > 0) {
+        gainedPoints = pottedReds.length * SNOOKER_BALL_POINTS.red;
+        pottedLabels = [pottedReds.length > 1 ? `ลูกแดง ×${pottedReds.length}` : 'ลูกแดง'];
+      }
+    } else if (state.phase === 'clearing' && isSnookerColourId(state.target)) {
+      const targetPts = getSnookerBallPointValue(state.target);
+      if (freeBallRespottedColour) {
+        gainedPoints = targetPts + (pottedColours.includes(state.target) ? targetPts : 0);
+        pottedLabels = [`Free Ball (${getSnookerBallThaiLabel(freeBallRespottedColour)})`];
+        pottedAsFreeBallColour = true;
+      } else if (pottedColours.includes(state.target)) {
+        gainedPoints = targetPts;
+        pottedLabels = [getSnookerBallThaiLabel(state.target)];
+      }
+    }
+  } else if (state.target === 'red' && pottedReds.length > 0) {
+    gainedPoints = pottedReds.length * SNOOKER_BALL_POINTS.red;
+    pottedLabels = [pottedReds.length > 1 ? `ลูกแดง ×${pottedReds.length}` : 'ลูกแดง'];
+  } else if (state.target === 'colour' && pottedColours.length === 1) {
+    gainedPoints = getSnookerBallPointValue(pottedColours[0]);
+    pottedLabels = [getSnookerBallThaiLabel(pottedColours[0])];
+  } else if (state.phase === 'clearing' && isSnookerColourId(state.target) && pottedColours.includes(state.target)) {
+    gainedPoints = getSnookerBallPointValue(state.target);
+    pottedLabels = [getSnookerBallThaiLabel(state.target)];
+  }
+
+  let nextPhase: SnookerFramePhase = state.phase;
+  let nextTarget: SnookerTarget = state.target;
+
+  if (gainedPoints > 0) {
+    if (state.target === 'red') {
+      nextTarget = 'colour';
+      nextPhase = redsLeft > 0 ? 'reds_cycle' : 'post_last_red_colour';
+    } else if (state.target === 'colour') {
+      if (redsLeft > 0) {
+        nextPhase = 'reds_cycle';
+        nextTarget = 'red';
+      } else if (nextClearingColour) {
+        nextPhase = 'clearing';
+        nextTarget = nextClearingColour;
+      } else {
+        nextPhase = 'frame_over';
+        nextTarget = 'none';
+      }
+    } else if (state.phase === 'clearing') {
+      if (pottedAsFreeBallColour && !pottedColours.includes(state.target as SnookerColourId)) {
+        // After Free Ball potted in clearing phase, the real ball-on remains next
+        nextPhase = 'clearing';
+        nextTarget = state.target;
+      } else if (nextClearingColour) {
+        nextPhase = 'clearing';
+        nextTarget = nextClearingColour;
+      } else {
+        nextPhase = 'frame_over';
+        nextTarget = 'none';
+      }
+    }
+  } else {
+    // Clean miss / safety
+    if (redsLeft > 0) {
+      nextPhase = 'reds_cycle';
+      nextTarget = 'red';
+    } else if (nextClearingColour) {
+      nextPhase = 'clearing';
+      nextTarget = nextClearingColour;
+    } else {
+      nextPhase = 'frame_over';
+      nextTarget = 'none';
+    }
+  }
+
+  const nextBreak = gainedPoints > 0 ? state.currentBreak + gainedPoints : 0;
+  const nextScore = state.playerScore + gainedPoints;
+  const nextHighBreak = Math.max(state.highBreak, nextBreak);
+
+  return {
+    isFoul: false,
+    coloursToRespot,
+    nextState: {
+      phase: nextPhase,
+      target: nextTarget,
+      playerScore: nextScore,
+      opponentScore: state.opponentScore,
+      currentBreak: nextBreak,
+      highBreak: nextHighBreak,
+      redsRemaining: redsLeft,
+      freeBallActive: false,
+      lastEvent:
+        nextPhase === 'frame_over'
+          ? {
+              type: 'frame_over',
+              points: gainedPoints,
+              foulPenalty: 0,
+              pottedLabels,
+              respotted: [],
+              wasFreeBall: Boolean(freeBallNominatedId && gainedPoints > 0 && pottedAsFreeBallColour),
+            }
+          : gainedPoints > 0
+            ? {
+                type: 'pot',
+                points: gainedPoints,
+                foulPenalty: 0,
+                pottedLabels,
+                respotted: [],
+                wasFreeBall: pottedAsFreeBallColour,
+              }
+            : {
+                type: 'miss',
+                points: 0,
+                foulPenalty: 0,
+                pottedLabels: [],
+                respotted: [],
+                wasFreeBall: isFreeBallShot,
+              },
+    },
   };
 }
 

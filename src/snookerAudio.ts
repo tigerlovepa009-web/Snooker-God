@@ -226,4 +226,25 @@ export class SnookerAudioEngine {
     osc.start(now);
     osc.stop(now + 0.07);
   }
+
+  public playFrameWin(isConceded = false): void {
+    const ctx = this.getReadyContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    const notes = isConceded ? [440, 554.37] : [523.25, 659.25, 783.99];
+    for (let i = 0; i < notes.length; i++) {
+      const start = now + i * 0.095;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(notes[i], start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.14, start + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.36);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.38);
+    }
+  }
 }

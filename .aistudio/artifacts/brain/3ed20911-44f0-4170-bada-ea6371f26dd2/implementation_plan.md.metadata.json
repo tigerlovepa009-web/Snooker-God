@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for bounded vertical camera elevation (eye-level crouch to ~35 degree standing peek) in Play Mode, supporting downward-to-lift drag gestures, ArrowUp/ArrowDown keyboard tilt, and persistent elevation memory across shots.",
+  "updatedAt":  "2026-12-03T18:47:49.117984616Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

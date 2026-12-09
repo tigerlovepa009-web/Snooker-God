@@ -11,8 +11,11 @@ import {
   computeAimPreview,
   stepTablePhysics,
   computePlayCameraPose,
+  computeCutAngleCameraPose,
   PLAY_CAMERA_PITCH,
+  PLAY_CAMERA_ZOOM,
   clampPlayPitch,
+  clampPlayZoom,
   computeCushionRestitution,
   WPBSA_STANDARDS,
   WORLD_UNITS_PER_METER,
@@ -24,11 +27,31 @@ import {
   detectPocketApproach,
   stepPostShotCameraState,
   applyCueSpin,
+  computeBallAngularVelocity,
   clampCueBallInDZone,
   getSnookerBallPointValue,
   getSnookerBallLabel,
   createInitialScoreState,
   applyPocketedBallScore,
+  AIM_TUNING,
+  computeAimDeltaAngle,
+  computePitchDelta,
+  computeZoomDelta,
+  computeArrowAimStep,
+  clampRayToTableBed,
+  AIM_GUIDE_DISTANCE,
+  computeAimGuideVisibility,
+  computeCueSpinFromOffset,
+  computeCueSpinFromDelta,
+  formatCueSpinLabel,
+  getPlayFramePlacements,
+  resolveColourRespotPosition,
+  respotColourBallsInOrder,
+  createInitialSnookerFrameState,
+  evaluateSnookerShotOutcome,
+  computeRemainingPointsOnTable,
+  getFreeBallPointValue,
+  isCueBallSnookered,
   type PhysicsBall,
   type PhysicsCallbacks,
 } from './snookerMath';
@@ -632,6 +655,16 @@ test('clampCueBallInDZone keeps cue ball strictly inside baulk D semicircle and 
     'must separate cleanly from brown ball on spot',
   );
   assert.ok(onBrown.z >= SNOOKER_TABLE_SPEC.baulkZ);
+
+  // Anywhere inside D, right on D arc, and along baulk line between spots remain exact
+  const insideD = clampCueBallInDZone(0.75, SNOOKER_TABLE_SPEC.baulkZ + 0.72, spots);
+  assert.ok(Math.abs(insideD.x - 0.75) < 1e-6 && Math.abs(insideD.z - (SNOOKER_TABLE_SPEC.baulkZ + 0.72)) < 1e-6);
+
+  const onArc = clampCueBallInDZone(0, SNOOKER_TABLE_SPEC.baulkZ + SNOOKER_TABLE_SPEC.dRadius, spots);
+  assert.ok(Math.abs(onArc.z - (SNOOKER_TABLE_SPEC.baulkZ + SNOOKER_TABLE_SPEC.dRadius)) < 1e-6);
+
+  const onBaulkLine = clampCueBallInDZone(-0.82, SNOOKER_TABLE_SPEC.baulkZ, spots);
+  assert.ok(Math.abs(onBaulkLine.x - -0.82) < 1e-6 && Math.abs(onBaulkLine.z - SNOOKER_TABLE_SPEC.baulkZ) < 1e-6);
 });
 
 test('stepTablePhysics emits sound/gameplay callbacks for ball hits, cushions, pocket capture, and runner rail', () => {
@@ -787,6 +820,638 @@ test('pot demo settles pocketed ball to rest and next shot never cuts camera bac
   assert.equal(step2.state.targetPocketId, 'mid-right');
   assert.equal(step2.state.targetBallId, 'red_2');
 });
+
+test('computeBallAngularVelocity maps 1:1 rigid-body spin across natural roll, stun, screw, topspin, and side English', () => {
+  // 1. Pure natural roll toward -Z (no spinVx/spinVz override) -> wx = vz / R < 0
+  const naturalBall: PhysicsBall = { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: -10 };
+  const natOmega = computeBallAngularVelocity(naturalBall, BALL_RADIUS);
+  assert.ok(Math.abs(natOmega.x - -10 / BALL_RADIUS) < 1e-6);
+  assert.equal(natOmega.y, 0);
+  assert.equal(Math.abs(natOmega.z), 0);
+
+  // 2. Center stun launch starts sliding with zero angular roll -> ramps via 2/7 friction
+  const stunCue: PhysicsBall = { id: 'cue', x: 0, y: BALL_RADIUS, z: 5, vx: 0, vz: 0 };
+  applyCueSpin(stunCue, Math.PI, 12, 0, 0);
+  const stunInitOmega = computeBallAngularVelocity(stunCue, BALL_RADIUS);
+  assert.ok(Math.abs(stunInitOmega.x) < 1e-6 && Math.abs(stunInitOmega.y) < 1e-6 && Math.abs(stunInitOmega.z) < 1e-6);
+  stepTablePhysics([stunCue], 1 / 60);
+  const stunAfterOmega = computeBallAngularVelocity(stunCue, BALL_RADIUS);
+  assert.ok(stunAfterOmega.x < -1.0, 'sliding friction must ramp forward roll on stun ball');
+
+  // 3. Full screw toward -Z: forward linear velocity (vz < 0), strong backward angular spin (wx > 0)
+  const screwCue: PhysicsBall = { id: 'cue', x: 0, y: BALL_RADIUS, z: 5, vx: 0, vz: 0 };
+  applyCueSpin(screwCue, Math.PI, 15, -1.0, 0);
+  const screwOmega = computeBallAngularVelocity(screwCue, BALL_RADIUS);
+  assert.ok(screwCue.vz < 0);
+  assert.ok(screwOmega.x > 0, `full screw moving -Z must spin backwards (+X), got wx=${screwOmega.x}`);
+  const expectedMaxSurfaceSpeed = 2.5 * WPBSA_STANDARDS.maxTipOffsetRatio * 15;
+  assert.ok(Math.abs(screwOmega.x - expectedMaxSurfaceSpeed / BALL_RADIUS) < 1e-5);
+
+  // 4. Topspin follow toward -Z: angular spin exceeds translational roll speed
+  const followCue: PhysicsBall = { id: 'cue', x: 0, y: BALL_RADIUS, z: 5, vx: 0, vz: 0 };
+  applyCueSpin(followCue, Math.PI, 15, 1.0, 0);
+  const followOmega = computeBallAngularVelocity(followCue, BALL_RADIUS);
+  assert.ok(followOmega.x < -15 / BALL_RADIUS, 'topspin must overspin faster than linear roll');
+
+  // 5. Right side English (+spinX) produces CCW rotation (+wy > 0) and decays cleanly on cushion bounce
+  const sideCue: PhysicsBall = {
+    id: 'cue',
+    x: SNOOKER_TABLE_SPEC.bedWidth / 2 - BALL_RADIUS - 0.1,
+    y: BALL_RADIUS,
+    z: 2.5,
+    vx: 0,
+    vz: 0,
+  };
+  applyCueSpin(sideCue, Math.PI / 2, 12, 0, 1.0);
+  const sideInitOmega = computeBallAngularVelocity(sideCue, BALL_RADIUS);
+  assert.ok(
+    Math.abs(sideInitOmega.y - (2.5 * WPBSA_STANDARDS.maxTipOffsetRatio * 12) / BALL_RADIUS) < 1e-5,
+  );
+  for (let i = 0; i < 6; i++) stepTablePhysics([sideCue], 1 / 60);
+  const sideAfterBounce = computeBallAngularVelocity(sideCue, BALL_RADIUS);
+  assert.ok(sideAfterBounce.y > 0 && sideAfterBounce.y < sideInitOmega.y * 0.65);
+
+  // 6. Pocketed ball returns zero bed angular velocity
+  const pocketed: PhysicsBall = {
+    id: 'cue',
+    x: -5.2,
+    y: -0.3,
+    z: 10.2,
+    vx: 0,
+    vz: 0,
+    pocketedId: 'bottom-left',
+    spinVz: 5,
+  };
+  assert.deepEqual(computeBallAngularVelocity(pocketed, BALL_RADIUS), { x: 0, y: 0, z: 0 });
+});
+
+test('computeAimDeltaAngle scales nonlinearly from slow micro-precision to fast sweep and respects Fine Aim 0.25x', () => {
+  const slowRight = computeAimDeltaAngle(1, false);
+  const fastRight = computeAimDeltaAngle(28, false);
+  assert.ok(slowRight < 0, 'dragging right (+dx) must decrease aimAngle');
+  assert.ok(fastRight < 0, 'fast right drag must decrease aimAngle');
+
+  const slowRate = Math.abs(slowRight) / 1;
+  const fastRate = Math.abs(fastRight) / 28;
+  assert.ok(
+    Math.abs(slowRate - AIM_TUNING.slowSensitivityRadPerPx) < 1e-7,
+    `1px slow drag rate (${slowRate}) should match slowSensitivityRadPerPx`,
+  );
+  assert.ok(
+    Math.abs(fastRate - AIM_TUNING.fastSensitivityRadPerPx) < 1e-7,
+    `28px fast drag rate (${fastRate}) should saturate at fastSensitivityRadPerPx`,
+  );
+  assert.ok(fastRate >= slowRate * 3.8, 'fast sweep per-pixel turn rate must be ~4x faster than micro drag');
+
+  // Symmetry and monotonic transition
+  assert.equal(computeAimDeltaAngle(-12, false), -computeAimDeltaAngle(12, false));
+  const midRate = Math.abs(computeAimDeltaAngle(12, false)) / 12;
+  assert.ok(midRate > slowRate && midRate < fastRate);
+
+  // Fine Aim multiplies rotation by 0.25x
+  const fineSlow = computeAimDeltaAngle(1, true);
+  assert.ok(Math.abs(fineSlow - slowRight * AIM_TUNING.fineAimMultiplier) < 1e-9);
+  assert.equal(computeAimDeltaAngle(0, false), 0);
+  assert.equal(computeAimDeltaAngle(Number.NaN, false), 0);
+});
+
+test('computePitchDelta suppresses accidental tilt during horizontal aiming and locks in Fine Aim', () => {
+  // Pure horizontal & noisy horizontal drags must produce zero pitch shift
+  assert.equal(computePitchDelta(14, 0, false), 0);
+  assert.equal(computePitchDelta(12, 1.5, false), 0);
+  assert.equal(computePitchDelta(-15, -3.5, false), 0);
+  assert.equal(computePitchDelta(0, 1.4, false), 0);
+
+  // Intentional vertical drag tilts cleanly: drag up (dy < 0) raises camera pitch, drag down (dy > 0) lowers it
+  const tiltUp = computePitchDelta(0, -18, false);
+  const tiltDown = computePitchDelta(0, 18, false);
+  assert.ok(tiltUp > 0, 'deliberate upward drag tilts pitch up');
+  assert.ok(tiltDown < 0, 'deliberate downward drag tilts pitch down');
+  assert.equal(tiltUp, -tiltDown);
+
+  // Fine Aim locks pointer pitch completely so micro-aiming never wobbles perspective
+  assert.equal(computePitchDelta(0, 24, true), 0);
+  assert.equal(computePitchDelta(6, -18, true), 0);
+});
+
+test('play mode zoom clamps cleanly and drag up/down moves camera closer/farther along aim line', () => {
+  assert.equal(clampPlayZoom(0.1), PLAY_CAMERA_ZOOM.minScale);
+  assert.equal(clampPlayZoom(3.0), PLAY_CAMERA_ZOOM.maxScale);
+  assert.equal(clampPlayZoom(Number.NaN), PLAY_CAMERA_ZOOM.defaultScale);
+
+  assert.ok(computeZoomDelta(0, -18, false) > 0, 'drag up zooms out (larger scale)');
+  assert.ok(computeZoomDelta(0, 18, false) < 0, 'drag down zooms in (smaller scale)');
+  assert.equal(computeZoomDelta(14, 1.5, false), 0, 'horizontal drag suppresses accidental zoom');
+
+  const cue = { x: 0.45, z: 6.52 };
+  const aim = Math.PI;
+  const zoomedIn = computePlayCameraPose(cue, aim, false, 16 / 9, PLAY_CAMERA_PITCH.defaultRad, PLAY_CAMERA_ZOOM.minScale);
+  const normal = computePlayCameraPose(cue, aim, false, 16 / 9, PLAY_CAMERA_PITCH.defaultRad, PLAY_CAMERA_ZOOM.defaultScale);
+  const zoomedOut = computePlayCameraPose(cue, aim, false, 16 / 9, PLAY_CAMERA_PITCH.defaultRad, PLAY_CAMERA_ZOOM.maxScale);
+
+  const distIn = Math.hypot(zoomedIn.position.x - cue.x, zoomedIn.position.z - cue.z);
+  const distNorm = Math.hypot(normal.position.x - cue.x, normal.position.z - cue.z);
+  const distOut = Math.hypot(zoomedOut.position.x - cue.x, zoomedOut.position.z - cue.z);
+  assert.ok(distIn < distNorm && distNorm < distOut, 'zoom scale moves camera closer/farther monotonically');
+  assert.ok(zoomedIn.position.y > SNOOKER_TABLE_SPEC.railTopY + 0.4, 'zoomed in stays above rail top');
+});
+
+test('computeCutAngleCameraPose positions camera behind target ball looking down object-ball pot line', () => {
+  const hitBall = { x: -1.5, z: -2.0 };
+  const dirX = -Math.SQRT1_2;
+  const dirZ = -Math.SQRT1_2;
+  const pose = computeCutAngleCameraPose(hitBall, dirX, dirZ, 16 / 9);
+
+  const toCamX = pose.position.x - hitBall.x;
+  const toCamZ = pose.position.z - hitBall.z;
+  const camDot = toCamX * dirX + toCamZ * dirZ;
+  assert.ok(camDot < -2.5, 'camera must sit behind hitBall opposite object-ball travel direction');
+
+  const toTargetX = pose.target.x - hitBall.x;
+  const toTargetZ = pose.target.z - hitBall.z;
+  const targetDot = toTargetX * dirX + toTargetZ * dirZ;
+  assert.ok(targetDot > 4.0, 'camera must look ahead along object-ball travel direction');
+  assert.ok(pose.position.y > SNOOKER_TABLE_SPEC.railTopY + 0.5, 'cut-angle peek stays safely above rail height');
+});
+
+test('computeArrowAimStep and clampRayToTableBed enforce fine steps and inner cushion bounds', () => {
+  const tapNormal = computeArrowAimStep(1, false);
+  const tapFine = computeArrowAimStep(1, true);
+  assert.equal(tapNormal, AIM_TUNING.arrowTapStepRad);
+  assert.equal(tapFine, AIM_TUNING.arrowTapStepRad * AIM_TUNING.fineAimMultiplier);
+
+  const holdFine = computeArrowAimStep(-1, true, 0.5);
+  assert.ok(Math.abs(holdFine - -AIM_TUNING.arrowHoldRadPerSec * AIM_TUNING.fineAimMultiplier * 0.5) < 1e-9);
+
+  // Ray starting near right cushion aimed +X must stop exactly at bed inner edge (5 - BALL_RADIUS)
+  const clamped = clampRayToTableBed(4.0, 0, 1, 0, AIM_TUNING.objectGuideLength, BALL_RADIUS);
+  const maxAllowedX = SNOOKER_TABLE_SPEC.bedWidth / 2 - BALL_RADIUS;
+  assert.ok(Math.abs(clamped.endX - maxAllowedX) < 1e-6);
+  assert.equal(clamped.endZ, 0);
+  assert.ok(clamped.length < 1.0);
+
+  // Ray in open bed reaches full objectGuideLength
+  const openRay = clampRayToTableBed(0, 5, 0, -1, AIM_TUNING.objectGuideLength, BALL_RADIUS);
+  assert.ok(Math.abs(openRay.length - AIM_TUNING.objectGuideLength) < 1e-6);
+  assert.ok(Math.abs(openRay.endZ - (5 - AIM_TUNING.objectGuideLength)) < 1e-6);
+});
+
+test('computeAimGuideVisibility hides Ghost Ball and split lines on close shots and reveals them on far shots', () => {
+  assert.equal(computeAimGuideVisibility(0.5), 0);
+  assert.equal(computeAimGuideVisibility(2.2), 0);
+  assert.equal(computeAimGuideVisibility(AIM_GUIDE_DISTANCE.closeHideDist), 0);
+
+  const midDist = (AIM_GUIDE_DISTANCE.closeHideDist + AIM_GUIDE_DISTANCE.farFullDist) / 2;
+  const midVis = computeAimGuideVisibility(midDist);
+  assert.ok(midVis > 0.45 && midVis < 0.55, `midpoint visibility should be ~0.5, got ${midVis}`);
+
+  assert.equal(computeAimGuideVisibility(AIM_GUIDE_DISTANCE.farFullDist), 1);
+  assert.equal(computeAimGuideVisibility(12.5), 1);
+  assert.equal(computeAimGuideVisibility(Number.NaN), 0);
+});
+
+test('computeCueSpinFromOffset and computeCueSpinFromDelta clamp circle, invert screen Y, and snap center deadzone', () => {
+  // Deadzone snap near center (< 14% of 66px)
+  assert.deepEqual(computeCueSpinFromOffset(4, -3, 66), { x: 0, y: 0 });
+
+  // Screen down (+dy) -> screw (-y); screen right (+dx) -> right English (+x)
+  const screwRight = computeCueSpinFromOffset(33, 33, 66);
+  assert.ok(Math.abs(screwRight.x - 0.5) < 1e-6);
+  assert.ok(Math.abs(screwRight.y - -0.5) < 1e-6);
+
+  // Far beyond radius clamps to unit circle
+  const clamped = computeCueSpinFromOffset(120, -120, 66);
+  assert.ok(Math.abs(Math.hypot(clamped.x, clamped.y) - 1) < 1e-6);
+  assert.ok(clamped.x > 0 && clamped.y > 0);
+
+  // Delta continuation from existing spin (0, 0) dragging down 50px on 66px radius -> strong screw
+  const deltaScrew = computeCueSpinFromDelta(0, 0, 0, 50, 66);
+  assert.equal(deltaScrew.x, 0);
+  assert.ok(deltaScrew.y < -0.7 && deltaScrew.y > -0.8);
+
+  // Delta drags across center cleanly snaps at deadzone
+  assert.deepEqual(computeCueSpinFromDelta(0.5, 0, -33, 0, 66), { x: 0, y: 0 });
+});
+
+test('formatCueSpinLabel formats Thai spin labels and numeric breakdown accurately', () => {
+  assert.deepEqual(formatCueSpinLabel(0, 0), { title: 'จุดกลาง', detail: 'แทงกลางลูก' });
+  assert.deepEqual(formatCueSpinLabel(0, 0.8), { title: 'ตามลูก', detail: 'บน 80%' });
+  assert.deepEqual(formatCueSpinLabel(0, -0.4), { title: 'สกรูเบา', detail: 'ล่าง 40%' });
+  assert.deepEqual(formatCueSpinLabel(0.25, -0.85), { title: 'สกรูเต็ม', detail: 'ล่าง 85% · ขวา 25%' });
+  assert.deepEqual(formatCueSpinLabel(-0.7, 0.1), { title: 'ไซด์ซ้าย', detail: 'บน 10% · ซ้าย 70%' });
+  assert.deepEqual(formatCueSpinLabel(0.75, 0), { title: 'ไซด์ขวา', detail: 'ขวา 75%' });
+});
+
+test('getPlayFramePlacements spots all 22 balls on table bed including yellow on baulk corner', () => {
+  const playBalls = getPlayFramePlacements();
+  assert.equal(playBalls.length, 22);
+  const yellow = playBalls.find((b) => b.id === 'yellow');
+  assert.ok(yellow);
+  assert.equal(yellow.x, SNOOKER_TABLE_SPEC.spots.yellow.x);
+  assert.equal(yellow.y, BALL_RADIUS);
+  assert.equal(yellow.z, SNOOKER_TABLE_SPEC.spots.yellow.z);
+  for (const b of playBalls) {
+    assert.equal(b.y, BALL_RADIUS, `${b.id} must sit on bed top in play frame`);
+  }
+});
+
+test('resolveColourRespotPosition follows WPBSA 3.7: own spot -> highest free spot -> top-cushion line', () => {
+  const mkBall = (id: string, x: number, z: number, pocketedId?: string): PhysicsBall => ({
+    id,
+    x,
+    y: pocketedId ? -0.6 : BALL_RADIUS,
+    z,
+    vx: 0,
+    vz: 0,
+    pocketedId,
+    pocketStage: pocketedId ? 'rest' : undefined,
+    pocketSlot: pocketedId ? 0 : undefined,
+  });
+
+  // 1. Own spot free -> Blue spots on (0, 0)
+  const ballsClear: PhysicsBall[] = [
+    mkBall('cue', 0.4, 6.5),
+    mkBall('blue', 5.2, 0, 'mid-right'),
+  ];
+  const ownSpotRes = resolveColourRespotPosition('blue', ballsClear);
+  assert.equal(ownSpotRes.spotUsed, 'blue');
+  assert.equal(ownSpotRes.x, SNOOKER_TABLE_SPEC.spots.blue.x);
+  assert.equal(ownSpotRes.z, SNOOKER_TABLE_SPEC.spots.blue.z);
+
+  // 2. Blue spot occupied by Red, Black & Pink free -> Blue takes Black spot (highest value)
+  const ballsBlueBlocked: PhysicsBall[] = [
+    mkBall('cue', 0.4, 6.5),
+    mkBall('red_1', SNOOKER_TABLE_SPEC.spots.blue.x, SNOOKER_TABLE_SPEC.spots.blue.z),
+    mkBall('blue', 5.2, 0, 'mid-right'),
+  ];
+  const highestRes = resolveColourRespotPosition('blue', ballsBlueBlocked);
+  assert.equal(highestRes.spotUsed, 'black');
+  assert.equal(highestRes.x, SNOOKER_TABLE_SPEC.spots.black.x);
+  assert.equal(highestRes.z, SNOOKER_TABLE_SPEC.spots.black.z);
+
+  // 3. All 6 spots occupied -> Blue places on center line as close as possible toward Top Cushion (-Z)
+  const allSpotsBlocked: PhysicsBall[] = [
+    mkBall('red_1', SNOOKER_TABLE_SPEC.spots.black.x, SNOOKER_TABLE_SPEC.spots.black.z),
+    mkBall('red_2', SNOOKER_TABLE_SPEC.spots.pink.x, SNOOKER_TABLE_SPEC.spots.pink.z),
+    mkBall('red_3', SNOOKER_TABLE_SPEC.spots.blue.x, SNOOKER_TABLE_SPEC.spots.blue.z),
+    mkBall('red_4', SNOOKER_TABLE_SPEC.spots.brown.x, SNOOKER_TABLE_SPEC.spots.brown.z),
+    mkBall('red_5', SNOOKER_TABLE_SPEC.spots.green.x, SNOOKER_TABLE_SPEC.spots.green.z),
+    mkBall('red_6', SNOOKER_TABLE_SPEC.spots.yellow.x, SNOOKER_TABLE_SPEC.spots.yellow.z),
+    mkBall('blue', 5.2, 0, 'mid-right'),
+  ];
+  const lineRes = resolveColourRespotPosition('blue', allSpotsBlocked);
+  assert.equal(lineRes.spotUsed, 'top_line');
+  assert.equal(lineRes.x, SNOOKER_TABLE_SPEC.spots.blue.x);
+  assert.ok(
+    lineRes.z < SNOOKER_TABLE_SPEC.spots.blue.z &&
+      Math.abs(lineRes.z - (SNOOKER_TABLE_SPEC.spots.blue.z - (BALL_RADIUS * 2 + 0.003))) < 0.02,
+    `expected Blue just toward -Z top cushion from its spot, got z=${lineRes.z}`,
+  );
+});
+
+test('respotColourBallsInOrder prioritizes highest-value colour first and compacts remaining pocket slots', () => {
+  const balls: PhysicsBall[] = [
+    { id: 'cue', x: 0.4, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0 },
+    // Blue spot blocked by Red
+    { id: 'red_1', x: SNOOKER_TABLE_SPEC.spots.blue.x, y: BALL_RADIUS, z: SNOOKER_TABLE_SPEC.spots.blue.z, vx: 0, vz: 0 },
+    // Black and Blue potted in same pocket along with red_2
+    { id: 'blue', x: 5.5, y: -0.69, z: 9.1, vx: 0, vz: 0, pocketedId: 'bottom-right', pocketStage: 'rest', pocketSlot: 0, pocketProgress: 2 },
+    { id: 'red_2', x: 5.5, y: -0.69, z: 8.8, vx: 0, vz: 0, pocketedId: 'bottom-right', pocketStage: 'rest', pocketSlot: 1, pocketProgress: 2 },
+    { id: 'black', x: 5.5, y: -0.69, z: 8.5, vx: 0, vz: 0, pocketedId: 'bottom-right', pocketStage: 'rest', pocketSlot: 2, pocketProgress: 2 },
+  ];
+
+  // Even though ['blue', 'black'] passed in low-to-high order, Black must respot first onto Black spot,
+  // forcing Blue to take Pink spot (highest remaining free spot)!
+  const records = respotColourBallsInOrder(['blue', 'black'], balls);
+  assert.equal(records.length, 2);
+  assert.equal(records[0].ballId, 'black');
+  assert.equal(records[0].spotUsed, 'black');
+  assert.equal(records[1].ballId, 'blue');
+  assert.equal(records[1].spotUsed, 'pink');
+
+  const blackBall = balls.find((b) => b.id === 'black')!;
+  const blueBall = balls.find((b) => b.id === 'blue')!;
+  const red2 = balls.find((b) => b.id === 'red_2')!;
+  assert.equal(blackBall.pocketedId, undefined);
+  assert.equal(blueBall.pocketedId, undefined);
+  assert.equal(red2.pocketedId, 'bottom-right');
+  assert.equal(red2.pocketSlot, 0, 'remaining red on runner rail must compact to slot 0');
+});
+
+test('evaluateSnookerShotOutcome enforces alternating Red-Colour cycle, post-last-red colour, clearing order, and fouls', () => {
+  const mkTable = (redsLeft: number, coloursMissing: string[] = []): PhysicsBall[] => {
+    const arr: PhysicsBall[] = [
+      { id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0 },
+    ];
+    for (let i = 1; i <= 15; i++) {
+      arr.push({
+        id: `red_${i}`,
+        x: -3 + i * 0.35,
+        y: i <= redsLeft ? BALL_RADIUS : -0.69,
+        z: -5,
+        vx: 0,
+        vz: 0,
+        pocketedId: i <= redsLeft ? undefined : 'top-left',
+      });
+    }
+    for (const cid of ['yellow', 'green', 'brown', 'blue', 'pink', 'black'] as const) {
+      const gone = coloursMissing.includes(cid);
+      arr.push({
+        id: cid,
+        x: SNOOKER_TABLE_SPEC.spots[cid].x,
+        y: gone ? -0.69 : BALL_RADIUS,
+        z: SNOOKER_TABLE_SPEC.spots[cid].z,
+        vx: 0,
+        vz: 0,
+        pocketedId: gone ? 'top-right' : undefined,
+      });
+    }
+    return arr;
+  };
+
+  let frame = createInitialSnookerFrameState();
+
+  // 1. Pot Red_15 cleanly -> +1, break=1, next target='colour'
+  let res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'red_15', pocketedIds: ['red_15'], cueScratched: false },
+    mkTable(14),
+  );
+  frame = res.nextState;
+  assert.equal(res.isFoul, false);
+  assert.deepEqual(res.coloursToRespot, []);
+  assert.equal(frame.playerScore, 1);
+  assert.equal(frame.currentBreak, 1);
+  assert.equal(frame.target, 'colour');
+
+  // 2. Pot Black cleanly -> +7, break=8, Black respots, next target='red'
+  res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'black', pocketedIds: ['black'], cueScratched: false },
+    mkTable(14, ['black']),
+  );
+  frame = res.nextState;
+  assert.equal(res.isFoul, false);
+  assert.deepEqual(res.coloursToRespot, ['black']);
+  assert.equal(frame.playerScore, 8);
+  assert.equal(frame.currentBreak, 8);
+  assert.equal(frame.target, 'red');
+
+  // 3. Foul: scratch when potting Blue on Red turn -> opponent +5, break resets, Blue respots!
+  res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'red_14', pocketedIds: ['blue', 'cue'], cueScratched: true },
+    mkTable(14, ['blue']),
+  );
+  frame = res.nextState;
+  assert.equal(res.isFoul, true);
+  assert.deepEqual(res.coloursToRespot, ['blue']);
+  assert.equal(frame.opponentScore, 5);
+  assert.equal(frame.currentBreak, 0);
+  assert.equal(frame.playerScore, 8);
+  assert.equal(frame.target, 'red');
+
+  // 4. Last Red potted -> still entitled to free Colour shot (`post_last_red_colour`)
+  res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'red_1', pocketedIds: ['red_1'], cueScratched: false },
+    mkTable(0),
+  );
+  frame = res.nextState;
+  assert.equal(frame.phase, 'post_last_red_colour');
+  assert.equal(frame.target, 'colour');
+
+  // 5. Pot Pink after last red -> Pink respots and transitions to `clearing` starting at `yellow`
+  res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'pink', pocketedIds: ['pink'], cueScratched: false },
+    mkTable(0, ['pink']),
+  );
+  frame = res.nextState;
+  assert.deepEqual(res.coloursToRespot, ['pink']);
+  assert.equal(frame.phase, 'clearing');
+  assert.equal(frame.target, 'yellow');
+
+  // 6. Clearing Yellow cleanly -> does NOT respot Yellow, advances to `green`
+  res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'yellow', pocketedIds: ['yellow'], cueScratched: false },
+    mkTable(0, ['yellow']),
+  );
+  frame = res.nextState;
+  assert.deepEqual(res.coloursToRespot, []);
+  assert.equal(frame.phase, 'clearing');
+  assert.equal(frame.target, 'green');
+
+  // 7. Foul during clearing: hit Blue instead of Green and pot Green -> opponent +5, Green respots, stays `green`
+  res = evaluateSnookerShotOutcome(
+    frame,
+    { firstContactBallId: 'blue', pocketedIds: ['green'], cueScratched: false },
+    mkTable(0, ['yellow', 'green']),
+  );
+  frame = res.nextState;
+  assert.equal(res.isFoul, true);
+  assert.deepEqual(res.coloursToRespot, ['green']);
+  assert.equal(frame.opponentScore, 10);
+  assert.equal(frame.target, 'green');
+});
+
+test('computeRemainingPointsOnTable calculates exact maximum points across all snooker frame phases', () => {
+  const mkTable = (redsLeft: number, coloursMissing: string[] = []): PhysicsBall[] => {
+    const arr: PhysicsBall[] = [{ id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0 }];
+    for (let i = 1; i <= 15; i++) {
+      arr.push({
+        id: `red_${i}`,
+        x: -3 + i * 0.35,
+        y: i <= redsLeft ? BALL_RADIUS : -0.69,
+        z: -5,
+        vx: 0,
+        vz: 0,
+        pocketedId: i <= redsLeft ? undefined : 'top-left',
+      });
+    }
+    for (const cid of ['yellow', 'green', 'brown', 'blue', 'pink', 'black'] as const) {
+      const gone = coloursMissing.includes(cid);
+      arr.push({
+        id: cid,
+        x: SNOOKER_TABLE_SPEC.spots[cid].x,
+        y: gone ? -0.69 : BALL_RADIUS,
+        z: SNOOKER_TABLE_SPEC.spots[cid].z,
+        vx: 0,
+        vz: 0,
+        pocketedId: gone ? 'top-right' : undefined,
+      });
+    }
+    return arr;
+  };
+
+  assert.equal(computeRemainingPointsOnTable({ phase: 'reds_cycle' }, mkTable(15)), 147);
+  assert.equal(computeRemainingPointsOnTable({ phase: 'reds_cycle' }, mkTable(1)), 35);
+  assert.equal(computeRemainingPointsOnTable({ phase: 'post_last_red_colour' }, mkTable(0)), 34);
+  assert.equal(computeRemainingPointsOnTable({ phase: 'clearing' }, mkTable(0)), 27);
+  assert.equal(
+    computeRemainingPointsOnTable({ phase: 'clearing' }, mkTable(0, ['yellow', 'green', 'brown'])),
+    18,
+  );
+  assert.equal(
+    computeRemainingPointsOnTable(
+      { phase: 'clearing' },
+      mkTable(0, ['yellow', 'green', 'brown', 'blue', 'pink']),
+    ),
+    7,
+  );
+  assert.equal(computeRemainingPointsOnTable({ phase: 'frame_over' }, mkTable(0)), 0);
+});
+
+test('isCueBallSnookered enforces WPBSA Rule 3.10 full-ball edge visibility', () => {
+  const cue: PhysicsBall = { id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0 };
+  const red1: PhysicsBall = { id: 'red_1', x: 0, y: BALL_RADIUS, z: -2, vx: 0, vz: 0 };
+
+  // 1. Open table -> not snookered
+  assert.equal(isCueBallSnookered(cue, [cue, red1], 'red'), false);
+
+  // 2. Blue directly between cue and red -> snookered
+  const blueCenter: PhysicsBall = { id: 'blue', x: 0, y: BALL_RADIUS, z: 2, vx: 0, vz: 0 };
+  assert.equal(isCueBallSnookered(cue, [cue, red1, blueCenter], 'red'), true);
+
+  // 3. Partial snooker: Blue clips only the left extreme edge of red_1 -> still snookered (WPBSA 3.10)
+  const bluePartial: PhysicsBall = {
+    id: 'blue',
+    x: -BALL_RADIUS * 1.4,
+    y: BALL_RADIUS,
+    z: 2,
+    vx: 0,
+    vz: 0,
+  };
+  assert.equal(isCueBallSnookered(cue, [cue, red1, bluePartial], 'red'), true);
+
+  // 4. Second unblocked Red elsewhere on table -> NOT snookered on Reds
+  const redOpen: PhysicsBall = { id: 'red_2', x: 3.0, y: BALL_RADIUS, z: -2, vx: 0, vz: 0 };
+  assert.equal(isCueBallSnookered(cue, [cue, red1, blueCenter, redOpen], 'red'), false);
+
+  // 5. Clearing phase: snookered on Yellow behind Pink -> snookered on 'yellow', not on 'colour'
+  const yellow: PhysicsBall = { id: 'yellow', x: 1.642, y: BALL_RADIUS, z: 5.87, vx: 0, vz: 0 };
+  const pinkBlock: PhysicsBall = { id: 'pink', x: 0.821, y: BALL_RADIUS, z: 5.935, vx: 0, vz: 0 };
+  assert.equal(isCueBallSnookered(cue, [cue, yellow, pinkBlock], 'yellow'), true);
+});
+
+test('Free Ball scoring, respotting, and remaining points bonus follow WPBSA rules', () => {
+  const mkTable = (redsLeft: number, coloursMissing: string[] = []): PhysicsBall[] => {
+    const arr: PhysicsBall[] = [{ id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0 }];
+    for (let i = 1; i <= 15; i++) {
+      arr.push({
+        id: `red_${i}`,
+        x: -3 + i * 0.35,
+        y: i <= redsLeft ? BALL_RADIUS : -0.69,
+        z: -5,
+        vx: 0,
+        vz: 0,
+        pocketedId: i <= redsLeft ? undefined : 'top-left',
+      });
+    }
+    for (const cid of ['yellow', 'green', 'brown', 'blue', 'pink', 'black'] as const) {
+      const gone = coloursMissing.includes(cid);
+      arr.push({
+        id: cid,
+        x: SNOOKER_TABLE_SPEC.spots[cid].x,
+        y: gone ? -0.69 : BALL_RADIUS,
+        z: SNOOKER_TABLE_SPEC.spots[cid].z,
+        vx: 0,
+        vz: 0,
+        pocketedId: gone ? 'top-right' : undefined,
+      });
+    }
+    return arr;
+  };
+
+  assert.equal(getFreeBallPointValue({ phase: 'reds_cycle', target: 'red' }), 1);
+  assert.equal(getFreeBallPointValue({ phase: 'clearing', target: 'pink' }), 6);
+
+  // Free Ball adds +8 when reds remain (possible 155 break) and +target when clearing
+  assert.equal(
+    computeRemainingPointsOnTable({ phase: 'reds_cycle', target: 'red', freeBallActive: true }, mkTable(15)),
+    155,
+  );
+  assert.equal(
+    computeRemainingPointsOnTable(
+      { phase: 'clearing', target: 'pink', freeBallActive: true },
+      mkTable(0, ['yellow', 'green', 'brown', 'blue']),
+    ),
+    19, // pink (6) + black (7) + free ball pink (6)
+  );
+
+  // 1. Free Ball on Reds: pot Blue as nominated red -> +1 pt, Blue respots, next target = colour
+  const redFreeRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'reds_cycle',
+      target: 'red',
+      playerScore: 10,
+      opponentScore: 4,
+      currentBreak: 0,
+      highBreak: 0,
+      redsRemaining: 10,
+      freeBallActive: true,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'blue', pocketedIds: ['blue'], cueScratched: false },
+    mkTable(10, ['blue']),
+  );
+  assert.equal(redFreeRes.isFoul, false);
+  assert.deepEqual(redFreeRes.coloursToRespot, ['blue']);
+  assert.equal(redFreeRes.nextState.playerScore, 11);
+  assert.equal(redFreeRes.nextState.currentBreak, 1);
+  assert.equal(redFreeRes.nextState.target, 'colour');
+  assert.equal(redFreeRes.nextState.freeBallActive, false);
+  assert.equal(redFreeRes.nextState.lastEvent?.wasFreeBall, true);
+
+  // 2. Free Ball during clearing on Yellow: pot Brown -> +2 pts, Brown respots, target stays 'yellow'
+  const clearFreeRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'clearing',
+      target: 'yellow',
+      playerScore: 40,
+      opponentScore: 30,
+      currentBreak: 0,
+      highBreak: 20,
+      redsRemaining: 0,
+      freeBallActive: true,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'brown', pocketedIds: ['brown'], cueScratched: false },
+    mkTable(0, ['brown']),
+  );
+  assert.equal(clearFreeRes.isFoul, false);
+  assert.deepEqual(clearFreeRes.coloursToRespot, ['brown']);
+  assert.equal(clearFreeRes.nextState.playerScore, 42);
+  assert.equal(clearFreeRes.nextState.target, 'yellow');
+  assert.equal(clearFreeRes.nextState.phase, 'clearing');
+  assert.equal(clearFreeRes.nextState.freeBallActive, false);
+
+  // 3. Free Ball foul: hit Blue, also pot Pink -> foul (6 pts), both Blue and Pink respot
+  const foulFreeRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'reds_cycle',
+      target: 'red',
+      playerScore: 10,
+      opponentScore: 4,
+      currentBreak: 0,
+      highBreak: 0,
+      redsRemaining: 10,
+      freeBallActive: true,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'blue', pocketedIds: ['blue', 'pink'], cueScratched: false },
+    mkTable(10, ['blue', 'pink']),
+  );
+  assert.equal(foulFreeRes.isFoul, true);
+  assert.equal(foulFreeRes.nextState.opponentScore, 10);
+  assert.deepEqual(foulFreeRes.coloursToRespot.sort(), ['blue', 'pink']);
+});
+
+
+
+
+
 
 
 
