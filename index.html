@@ -3977,6 +3977,7 @@
               <button type="button" class="title-seg-btn" data-title-seat-count="3" aria-pressed="false">3 คน</button>
               <button type="button" class="title-seg-btn" data-title-seat-count="4" aria-pressed="false">4 คน</button>
             </div>
+            <p id="createRoomFeedback" class="room-waiting-note" hidden></p>
           </div>
           <div class="title-setup-row" data-title-mode-panel="ai">
             <span class="title-setup-label">ระดับความเก่งของ AI</span>
@@ -7815,6 +7816,7 @@
       const titleSeatCountGroupEl = document.getElementById('titleSeatCountGroup');
       const titleCreateRoomBtnEl = document.getElementById('titleCreateRoomBtn');
       const titleCreateRoomMetaEl = document.getElementById('titleCreateRoomMeta');
+      const createRoomFeedbackEl = document.getElementById('createRoomFeedback');
       const roomCodeTextEl = document.getElementById('roomCodeText');
       const roomCopyCodeBtnEl = document.getElementById('roomCopyCodeBtn');
       const roomPlayerSlotsEl = document.getElementById('roomPlayerSlots');
@@ -9037,6 +9039,10 @@
         const avatarId = localMatchConfig.profiles?.[0]?.avatarId || 'classic';
 
         await cleanupOnlineSession();
+        if (createRoomFeedbackEl) {
+          createRoomFeedbackEl.hidden = true;
+          createRoomFeedbackEl.textContent = '';
+        }
         if (titleCreateRoomBtnEl) titleCreateRoomBtnEl.disabled = true;
         try {
           const session = await createOnlineRoom({
@@ -9052,6 +9058,11 @@
           renderWaitingRoomUI();
           setTitleView('waiting-room');
         } catch (err) {
+          console.error('[OnlineRoom] create room error:', err);
+          if (createRoomFeedbackEl) {
+            createRoomFeedbackEl.hidden = false;
+            createRoomFeedbackEl.textContent = `สร้างห้องไม่สำเร็จ: ${err?.message || 'ไม่ทราบสาเหตุ'}`;
+          }
           showRuleToast(err?.message || 'สร้างห้องออนไลน์ไม่สำเร็จ', 3000);
         } finally {
           if (titleCreateRoomBtnEl) titleCreateRoomBtnEl.disabled = false;
