@@ -35,6 +35,14 @@ export interface BallTickItem {
   vz: number;
   pocketedId: string | null;
   pocketStage: string;
+  spinVx?: number;
+  spinVz?: number;
+  spinSide?: number;
+  spinSideVel?: number;
+  pocketSlot?: number;
+  pocketEntryX?: number;
+  pocketEntryZ?: number;
+  pocketEntrySpeed?: number;
 }
 
 export interface SoundEventItem {
@@ -84,6 +92,14 @@ let inMemoryTabClientId: string | null = null;
 const DEFAULT_SUPABASE_URL = 'https://vssajtryojyaaiqxjhrg.supabase.co';
 const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_S_WFCBBs22hlyXJEx7eKEQ_X70K0SY7';
 
+export const SHOOTER_STREAM_CONFIG = {
+  tickIntervalMs: 50, // ~20 Hz regular tick stream
+  immediateCooldownMs: 40, // max peak = 1000 / 40 = 25 ticks/s on collision/pot bursts
+  finalRepeatCount: 3,
+  finalRepeatGapMs: 40,
+  stateSyncDelayAfterFinalMs: 100, // send state_sync ~100ms after the 3rd final tick
+} as const;
+
 export function getSupabaseClient(): SupabaseClient | null {
   if (cachedClient) return cachedClient;
   const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
@@ -100,6 +116,8 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!url || !key) return null;
   cachedClient = createClient(url, key, {
     realtime: {
+      // Peak shooter stream is 25 ticks/s (40ms immediate cooldown) + occasional sound/state_sync;
+      // 30 eventsPerSecond gives headroom. Actual server rate limit depends on your Supabase plan.
       params: { eventsPerSecond: 30 },
     },
   });
@@ -403,11 +421,14 @@ export function subscribeToOnlineRoom(
 
   return {
     sendBroadcast: async (event: OnlineBroadcastEvent) => {
-      await channel.send({
+      const status = await channel.send({
         type: 'broadcast',
         event: 'game',
         payload: event,
       });
+      if (status !== 'ok') {
+        throw new Error(`Supabase broadcast status: ${status}`);
+      }
     },
     unsubscribe: async () => {
       stopped = true;
@@ -421,6 +442,7 @@ export const SPECTATOR_INTERP_CONFIG = {
   delayMs: 80,
   maxExtrapolateMs: 100,
   staleTimeoutMs: 1500,
+  noFirstTickTimeoutMs: 2500,
 } as const;
 
 export interface BufferedBallTick {
@@ -472,8 +494,13 @@ export function pushBallTickToBuffer(
   buffer.lastRecvMs = recvMs;
   if (packet.final) buffer.finalReceived = true;
 
+  const candidateBase = recvMs - packet.t * 1000;
   if (buffer.baseLocalMs === null) {
-    buffer.baseLocalMs = recvMs - packet.t * 1000;
+    buffer.baseLocalMs = candidateBase;
+  } else {
+    // Clamp per-tick clock anchor adjustment to +/-15 ms to resist network jitter while tracking slow-mo
+    const delta = Math.max(-15, Math.min(15, candidateBase - buffer.baseLocalMs));
+    buffer.baseLocalMs += delta;
   }
 
   const ballsMap = new Map<string, BallTickItem>();
@@ -513,6 +540,15 @@ export function extractNewSoundEvents(
   return fresh;
 }
 
+export function getSpectatorTargetSimTime(
+  buffer: SpectatorShotBuffer,
+  nowMs: number,
+  delayMs = SPECTATOR_INTERP_CONFIG.delayMs,
+): number | null {
+  if (buffer.baseLocalMs === null) return null;
+  return (nowMs - delayMs - buffer.baseLocalMs) / 1000;
+}
+
 export function sampleInterpolatedBalls(
   buffer: SpectatorShotBuffer,
   nowMs: number,
@@ -527,7 +563,7 @@ export function sampleInterpolatedBalls(
     return new Map(latest.balls);
   }
 
-  const targetSimTime = (nowMs - delayMs - buffer.baseLocalMs) / 1000;
+  const targetSimTime = getSpectatorTargetSimTime(buffer, nowMs, delayMs) ?? latest.t;
   const earliest = ticks[0];
 
   if (targetSimTime <= earliest.t) {
@@ -575,6 +611,7 @@ export function sampleInterpolatedBalls(
       continue;
     }
     out.set(id, {
+      ...bB,
       id,
       x: bA.x + (bB.x - bA.x) * alpha,
       y: bA.y + (bB.y - bA.y) * alpha,
@@ -586,5 +623,96 @@ export function sampleInterpolatedBalls(
     });
   }
   return out;
+}
+
+export interface PendingStateSyncController<TSnapshot = unknown> {
+  schedule: (shotId: string, snapshot: TSnapshot, delayMs: number) => void;
+  flush: () => boolean;
+  discard: () => void;
+  hasPending: () => boolean;
+}
+
+export function createPendingStateSyncController<TSnapshot = unknown>(
+  onSend: (shotId: string, snapshot: TSnapshot) => void,
+): PendingStateSyncController<TSnapshot> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let pending: { shotId: string; snapshot: TSnapshot } | null = null;
+
+  const flush = (): boolean => {
+    if (!pending) return false;
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    const item = pending;
+    pending = null;
+    onSend(item.shotId, item.snapshot);
+    return true;
+  };
+
+  const discard = (): void => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    pending = null;
+  };
+
+  const schedule = (shotId: string, snapshot: TSnapshot, delayMs: number): void => {
+    if (pending) {
+      flush();
+    }
+    pending = { shotId, snapshot };
+    timer = setTimeout(() => {
+      timer = null;
+      const item = pending;
+      pending = null;
+      if (item) {
+        onSend(item.shotId, item.snapshot);
+      }
+    }, delayMs);
+  };
+
+  return {
+    schedule,
+    flush,
+    discard,
+    hasPending: () => pending !== null,
+  };
+}
+
+export interface StateSyncRoutingContext {
+  playPhase: string;
+  shotRole: 'shooter' | 'spectator' | null;
+  shotRoleShotId: string;
+  olderShotIds?: ReadonlySet<string>;
+}
+
+export type StateSyncRouteAction = 'queue_pending' | 'apply_now' | 'drop';
+
+export function routeIncomingStateSync(
+  ctx: StateSyncRoutingContext,
+  eventShotId?: string,
+): StateSyncRouteAction {
+  const inActiveShotPhase = ctx.playPhase === 'rolling' || ctx.playPhase === 'shooting';
+
+  if (ctx.shotRole === 'spectator' && inActiveShotPhase) {
+    if (eventShotId && ctx.shotRoleShotId && eventShotId !== ctx.shotRoleShotId) {
+      return 'drop';
+    }
+    return 'queue_pending';
+  }
+
+  if (ctx.shotRole === 'shooter' && inActiveShotPhase) {
+    if (!eventShotId || eventShotId !== ctx.shotRoleShotId) {
+      return 'drop';
+    }
+  }
+
+  if (eventShotId && ctx.olderShotIds?.has(eventShotId)) {
+    return 'drop';
+  }
+
+  return 'apply_now';
 }
 

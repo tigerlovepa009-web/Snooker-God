@@ -177,9 +177,9 @@ test('shot power curve cancels below 5% and scales monotonically up to 100%', ()
   const seventy = computeShotSpeed(0.7);
   const high = computeShotSpeed(1.0);
   assert.ok(low > 0 && mid > low && seventy > mid && high > seventy);
-  assert.ok(Math.abs(seventy - 18.0) < 0.05, `70% power should match previous 100% (18.0), got ${seventy}`);
+  assert.ok(seventy > 23.0 && seventy < 25.0, `70% power should be ~23.9 units/s, got ${seventy}`);
   assert.equal(high, WPBSA_STANDARDS.maxShotSpeedUnits);
-  assert.equal(high, 31.3);
+  assert.equal(high, 39.0);
 });
 
 test('aim preview hits object ball or exact 4-wall cushion bounds', () => {

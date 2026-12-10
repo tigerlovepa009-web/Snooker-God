@@ -256,7 +256,7 @@ export const WPBSA_STANDARDS = {
   jawRestitution: 0.73, // pocket knuckle compression (velocity-damped)
   ballRestitution: 0.96, // tournament phenolic resin balls (0.94-0.97)
   minShotSpeedUnits: 1.4, // ~0.25 m/s dead-weight touch
-  maxShotSpeedUnits: 31.3, // ~5.56 m/s full break/power shot (70% pull == 18.0 units/s)
+  maxShotSpeedUnits: 39.0, // ~6.93 m/s full break/power shot
   pocketNetDragPerSec: 14.5, // woven cotton pocket net chute damping
   runnerSlopeSin: 0.028, // ~1.6 deg inclined brass ball runner
   runnerFrictionMu: 0.0025, // brass-on-phenolic rolling resistance
@@ -327,7 +327,7 @@ export function computeShotSpeed(
   const clamped = Math.min(1, Math.max(0.05, pullRatio));
   const minSpeed = WPBSA_STANDARDS.minShotSpeedUnits;
   const t = (clamped - 0.05) / 0.95;
-  return minSpeed + Math.pow(t, 1.55) * (maxSpeed - minSpeed);
+  return minSpeed + Math.pow(t, 1.35) * (maxSpeed - minSpeed);
 }
 
 export function computeAimPreview(
