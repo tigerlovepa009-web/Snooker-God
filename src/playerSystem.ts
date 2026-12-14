@@ -359,7 +359,7 @@ export interface SnookerMatchState {
   frameStarterIndex: number;
   frameWinnerIndex: number | null;
   matchWinnerIndex: number | null;
-  frameEndReason: 'cleared' | 'conceded' | null;
+  frameEndReason: 'cleared' | 'conceded' | 'respotted_black' | null;
   pendingFoulDecision: PendingFoulDecision | null;
 }
 
@@ -478,6 +478,7 @@ export function applyShotToMatchState(
 ): {
   nextMatch: SnookerMatchState;
   coloursToRespot: SnookerColourId[];
+  enteredRespottedBlack: boolean;
   isFoul: boolean;
   turnChanged: boolean;
   penaltyRecipientIndex: number | null;
@@ -580,18 +581,53 @@ export function applyShotToMatchState(
   let frameWinnerIndex = match.frameWinnerIndex;
   let matchWinnerIndex = match.matchWinnerIndex;
   let frameEndReason = match.frameEndReason;
+  let coloursToRespot = [...evalRes.coloursToRespot];
+  let enteredRespottedBlack = false;
+  let finalFrameState: SnookerFrameState = evalRes.nextState;
 
-  if (evalRes.nextState.phase === 'frame_over') {
-    const bestIdx = resolveFrameWinnerIndex(nextPlayers);
-    nextPlayers[bestIdx].framesWon += 1;
-    frameWinnerIndex = bestIdx;
-    frameEndReason = 'cleared';
-    if (seatCount === 1) {
-      if (match.currentFrameNumber >= match.bestOf) {
-        matchWinnerIndex = 0;
+  if (finalFrameState.phase === 'frame_over') {
+    const topScore = nextPlayers.reduce((mx, p) => Math.max(mx, p.score), -Infinity);
+    const tiedAtTopCount = nextPlayers.filter((p) => p.score === topScore).length;
+    if (match.frame.phase !== 'respotted_black' && seatCount > 1 && tiedAtTopCount > 1) {
+      // Official WPBSA Tie-Break: Re-spotted Black!
+      enteredRespottedBlack = true;
+      nextActiveIdx = (activeIdx + 1) % seatCount;
+      turnChanged = true;
+      pendingFoulDecision = null;
+      nextFreeBallActive = false;
+      coloursToRespot = ['black'];
+      for (const p of nextPlayers) {
+        p.currentBreak = 0;
+        p.breakBallCounts = {};
       }
-    } else if (nextPlayers[bestIdx].framesWon >= match.winsRequired) {
-      matchWinnerIndex = bestIdx;
+      lastTurnReason = evalRes.isFoul ? 'foul' : 'pot';
+      finalFrameState = {
+        ...evalRes.nextState,
+        phase: 'respotted_black',
+        target: 'black',
+        freeBallActive: false,
+        currentBreak: 0,
+        lastEvent: {
+          type: evalRes.isFoul ? 'foul' : 'pot',
+          points: potDelta,
+          foulPenalty: foulDelta,
+          reason: 'คะแนนเท่ากัน! เข้าสู่ชิงดำ (Re-spotted Black)',
+          pottedLabels: evalRes.nextState.lastEvent?.pottedLabels ?? [],
+          respotted: [],
+        },
+      };
+    } else {
+      const bestIdx = resolveFrameWinnerIndex(nextPlayers);
+      nextPlayers[bestIdx].framesWon += 1;
+      frameWinnerIndex = bestIdx;
+      frameEndReason = match.frame.phase === 'respotted_black' ? 'respotted_black' : 'cleared';
+      if (seatCount === 1) {
+        if (match.currentFrameNumber >= match.bestOf) {
+          matchWinnerIndex = 0;
+        }
+      } else if (nextPlayers[bestIdx].framesWon >= match.winsRequired) {
+        matchWinnerIndex = bestIdx;
+      }
     }
   }
 
@@ -601,10 +637,11 @@ export function applyShotToMatchState(
           (mx, p, idx) => (idx === nextActiveIdx ? mx : Math.max(mx, p.score)),
           0,
         )
-      : evalRes.nextState.opponentScore;
+      : finalFrameState.opponentScore;
 
   return {
-    coloursToRespot: evalRes.coloursToRespot,
+    coloursToRespot,
+    enteredRespottedBlack,
     isFoul: evalRes.isFoul,
     turnChanged,
     penaltyRecipientIndex,
@@ -612,7 +649,7 @@ export function applyShotToMatchState(
     nextMatch: {
       ...match,
       frame: {
-        ...evalRes.nextState,
+        ...finalFrameState,
         freeBallActive: nextFreeBallActive,
         playerScore: nextPlayers[nextActiveIdx].score,
         opponentScore: nextLeaderOppScore,
@@ -836,41 +873,62 @@ export function applyShotTimeoutToMatchState(match: SnookerMatchState): {
   nextPlayers[activeIdx].currentBreak = 0;
   nextPlayers[activeIdx].breakBallCounts = {};
 
+  const isRespottedBlack = match.frame.phase === 'respotted_black';
+  const penalty = isRespottedBlack ? 7 : SHOT_TIMEOUT_PENALTY;
   let nextActiveIdx = activeIdx;
   let penaltyRecipientIndex: number | null = null;
   let turnChanged = false;
   let nextOppScore = match.frame.opponentScore;
+  let frameWinnerIndex = match.frameWinnerIndex;
+  let matchWinnerIndex = match.matchWinnerIndex;
+  let frameEndReason = match.frameEndReason;
+  let nextPhase: SnookerFrameState['phase'] = match.frame.phase;
+  let nextTarget: SnookerTarget = match.frame.target;
 
   if (seatCount > 1) {
     const nextIdx = (activeIdx + 1) % seatCount;
-    nextPlayers[nextIdx].score += SHOT_TIMEOUT_PENALTY;
+    nextPlayers[nextIdx].score += penalty;
     penaltyRecipientIndex = nextIdx;
     nextActiveIdx = nextIdx;
     turnChanged = true;
+    if (isRespottedBlack) {
+      nextPhase = 'frame_over';
+      nextTarget = 'none';
+      const bestIdx = resolveFrameWinnerIndex(nextPlayers);
+      nextPlayers[bestIdx].framesWon += 1;
+      frameWinnerIndex = bestIdx;
+      frameEndReason = 'respotted_black';
+      if (nextPlayers[bestIdx].framesWon >= match.winsRequired) {
+        matchWinnerIndex = bestIdx;
+      }
+      nextActiveIdx = bestIdx;
+    }
     nextOppScore = nextPlayers.reduce(
       (mx, p, idx) => (idx === nextActiveIdx ? mx : Math.max(mx, p.score)),
       0,
     );
   } else {
-    nextOppScore += SHOT_TIMEOUT_PENALTY;
+    nextOppScore += penalty;
   }
 
   return {
     penaltyRecipientIndex,
-    penaltyPoints: SHOT_TIMEOUT_PENALTY,
+    penaltyPoints: penalty,
     turnChanged,
     nextMatch: {
       ...match,
       frame: {
         ...match.frame,
+        phase: nextPhase,
+        target: nextTarget,
         playerScore: nextPlayers[nextActiveIdx].score,
         opponentScore: nextOppScore,
         currentBreak: 0,
         lastEvent: {
-          type: 'foul',
+          type: isRespottedBlack ? 'frame_over' : 'foul',
           points: 0,
-          foulPenalty: SHOT_TIMEOUT_PENALTY,
-          reason: 'หมดเวลา 45 วิ',
+          foulPenalty: penalty,
+          reason: isRespottedBlack ? 'หมดเวลา 45 วิ ในช็อตชิงดำ' : 'หมดเวลา 45 วิ',
           pottedLabels: [],
           respotted: [],
         },
@@ -879,8 +937,11 @@ export function applyShotTimeoutToMatchState(match: SnookerMatchState): {
       players: nextPlayers,
       activePlayerIndex: nextActiveIdx,
       shotClockSec: SHOT_CLOCK_SECONDS,
-      lastTurnReason: 'timeout',
+      lastTurnReason: isRespottedBlack ? 'frame_over' : 'timeout',
       lastPenaltyRecipientIndex: penaltyRecipientIndex,
+      frameWinnerIndex,
+      matchWinnerIndex,
+      frameEndReason,
       pendingFoulDecision: null,
     },
   };

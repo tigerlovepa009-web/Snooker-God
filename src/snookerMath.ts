@@ -1990,8 +1990,14 @@ export const SNOOKER_SPOT_PRIORITY_ORDER: readonly SnookerColourId[] = [
   'yellow',
 ];
 
-export type SnookerFramePhase = 'reds_cycle' | 'post_last_red_colour' | 'clearing' | 'frame_over';
+export type SnookerFramePhase =
+  | 'reds_cycle'
+  | 'post_last_red_colour'
+  | 'clearing'
+  | 'respotted_black'
+  | 'frame_over';
 export type SnookerTarget = 'red' | 'colour' | SnookerColourId | 'none';
+export type AimTargetValidity = 'none' | 'valid' | 'foul' | 'free_ball';
 
 export function isSnookerRedId(ballId: string): boolean {
   return ballId === 'red' || ballId.startsWith('red_');
@@ -2228,6 +2234,7 @@ export interface ShotEvaluationTelemetry {
   firstContactBallId: string | null;
   pocketedIds: readonly string[];
   cueScratched: boolean;
+  touchingOnBallIds?: readonly string[];
 }
 
 export interface SnookerFrameEvent {
@@ -2302,6 +2309,10 @@ export function computeRemainingPointsOnTable(
         ? getSnookerBallPointValue(frame.target)
         : 0
     : 0;
+
+  if (frame.phase === 'respotted_black') {
+    return SNOOKER_BALL_POINTS.black;
+  }
 
   if (frame.phase === 'post_last_red_colour') {
     return 7 + allColoursTotal;
@@ -2409,6 +2420,70 @@ export function isCueBallSnookered(
   return true;
 }
 
+export function isBallValidTarget(
+  ballId: string | null | undefined,
+  target: SnookerTarget,
+  phase: SnookerFramePhase,
+  freeBallActive = false,
+): boolean {
+  if (!ballId || ballId === 'cue' || target === 'none' || phase === 'frame_over') return false;
+  if (phase === 'respotted_black') {
+    return ballId === 'black';
+  }
+  if (freeBallActive && (target === 'red' || phase === 'clearing')) {
+    return isSnookerRedId(ballId) || isSnookerColourId(ballId);
+  }
+  if (target === 'red') return isSnookerRedId(ballId);
+  if (target === 'colour') return isSnookerColourId(ballId);
+  if (isSnookerColourId(target)) return ballId === target;
+  return false;
+}
+
+export function evaluateAimTargetValidity(
+  hitType: 'cushion' | 'ball',
+  hitBallId: string | undefined,
+  frame: Pick<SnookerFrameState, 'target' | 'phase' | 'freeBallActive'>,
+): AimTargetValidity {
+  if (hitType !== 'ball' || !hitBallId || frame.phase === 'frame_over' || frame.target === 'none') {
+    return 'none';
+  }
+  if (
+    frame.freeBallActive &&
+    frame.phase !== 'respotted_black' &&
+    (frame.target === 'red' || frame.phase === 'clearing')
+  ) {
+    return 'free_ball';
+  }
+  return isBallValidTarget(hitBallId, frame.target, frame.phase, false) ? 'valid' : 'foul';
+}
+
+export function detectTouchingBalls(
+  cueBall: Pick<PhysicsBall, 'x' | 'z' | 'y' | 'pocketedId'> | null | undefined,
+  balls: readonly PhysicsBall[],
+  target: SnookerTarget,
+  phase: SnookerFramePhase,
+  freeBallActive = false,
+  ballRadius = BALL_RADIUS,
+): { allTouchingIds: string[]; touchingOnIds: string[] } {
+  if (!cueBall || cueBall.pocketedId || cueBall.y < 0 || phase === 'frame_over') {
+    return { allTouchingIds: [], touchingOnIds: [] };
+  }
+  const touchThreshold = ballRadius * 2 + 0.014;
+  const allTouchingIds: string[] = [];
+  const touchingOnIds: string[] = [];
+  for (const b of balls) {
+    if (b.id === 'cue' || b.pocketedId || b.y < 0) continue;
+    const dist = Math.hypot(b.x - cueBall.x, b.z - cueBall.z);
+    if (dist <= touchThreshold) {
+      allTouchingIds.push(b.id);
+      if (isBallValidTarget(b.id, target, phase, freeBallActive)) {
+        touchingOnIds.push(b.id);
+      }
+    }
+  }
+  return { allTouchingIds, touchingOnIds };
+}
+
 export function evaluateSnookerShotOutcome(
   state: SnookerFrameState,
   telemetry: ShotEvaluationTelemetry,
@@ -2422,13 +2497,21 @@ export function evaluateSnookerShotOutcome(
   const nonCuePocketed = telemetry.pocketedIds.filter((id) => id !== 'cue');
   const pottedReds = nonCuePocketed.filter(isSnookerRedId);
   const pottedColours = Array.from(new Set(nonCuePocketed.filter(isSnookerColourId)));
-  const firstContact = telemetry.firstContactBallId;
-  const isFreeBallShot = Boolean(state.freeBallActive) && (state.target === 'red' || state.phase === 'clearing');
+  const touchingOnId = telemetry.touchingOnBallIds?.[0] ?? null;
+  // WPBSA Rule 3.11: if cue ball was already touching a ball-on, playing away cleanly counts as hitting that ball-on first
+  const firstContact = touchingOnId ?? telemetry.firstContactBallId;
+  const isRespottedBlack = state.phase === 'respotted_black';
+  const isFreeBallShot =
+    !isRespottedBlack &&
+    Boolean(state.freeBallActive) &&
+    (state.target === 'red' || state.phase === 'clearing');
 
   const targetValue =
-    state.target === 'red' || state.target === 'colour' || state.target === 'none'
-      ? 1
-      : getSnookerBallPointValue(state.target);
+    isRespottedBlack
+      ? SNOOKER_BALL_POINTS.black
+      : state.target === 'red' || state.target === 'colour' || state.target === 'none'
+        ? 1
+        : getSnookerBallPointValue(state.target);
   const firstContactValue = firstContact ? getSnookerBallPointValue(firstContact) : 0;
   const maxPottedValue = nonCuePocketed.reduce(
     (mx, id) => Math.max(mx, getSnookerBallPointValue(id)),
@@ -2446,6 +2529,14 @@ export function evaluateSnookerShotOutcome(
   } else if (!firstContact) {
     isFoul = true;
     foulReason = 'แทงไม่โดนลูกเป้า';
+  } else if (isRespottedBlack) {
+    if (firstContact !== 'black') {
+      isFoul = true;
+      foulReason = 'ต้องโดนลูกดำในช็อตชิงดำ';
+    } else if (pottedReds.length > 0 || pottedColours.some((c) => c !== 'black')) {
+      isFoul = true;
+      foulReason = 'ลงลูกผิดกติกาในช็อตชิงดำ';
+    }
   } else if (isFreeBallShot) {
     freeBallNominatedId = firstContact;
     if (state.target === 'red') {
@@ -2519,7 +2610,9 @@ export function evaluateSnookerShotOutcome(
 
   // Decide which colours must respot
   let coloursToRespot: SnookerColourId[] = [];
-  if (isFoul) {
+  if (isRespottedBlack) {
+    coloursToRespot = [];
+  } else if (isFoul) {
     coloursToRespot = [...pottedColours];
   } else if (state.phase === 'reds_cycle' || state.phase === 'post_last_red_colour') {
     coloursToRespot = [...pottedColours];
@@ -2541,7 +2634,10 @@ export function evaluateSnookerShotOutcome(
     let nextPhase: SnookerFramePhase = state.phase;
     let nextTarget: SnookerTarget = state.target;
 
-    if (redsLeft > 0) {
+    if (isRespottedBlack) {
+      nextPhase = 'frame_over';
+      nextTarget = 'none';
+    } else if (redsLeft > 0) {
       nextPhase = 'reds_cycle';
       nextTarget = 'red';
     } else if (nextClearingColour) {
@@ -2607,6 +2703,11 @@ export function evaluateSnookerShotOutcome(
         pottedLabels = [getSnookerBallThaiLabel(state.target)];
       }
     }
+  } else if (isRespottedBlack) {
+    if (pottedColours.includes('black')) {
+      gainedPoints = SNOOKER_BALL_POINTS.black;
+      pottedLabels = ['ลูกดำ (ชิงดำ)'];
+    }
   } else if (state.target === 'red' && pottedReds.length > 0) {
     gainedPoints = pottedReds.length * SNOOKER_BALL_POINTS.red;
     pottedLabels = [pottedReds.length > 1 ? `ลูกแดง ×${pottedReds.length}` : 'ลูกแดง'];
@@ -2621,7 +2722,15 @@ export function evaluateSnookerShotOutcome(
   let nextPhase: SnookerFramePhase = state.phase;
   let nextTarget: SnookerTarget = state.target;
 
-  if (gainedPoints > 0) {
+  if (isRespottedBlack) {
+    if (gainedPoints > 0) {
+      nextPhase = 'frame_over';
+      nextTarget = 'none';
+    } else {
+      nextPhase = 'respotted_black';
+      nextTarget = 'black';
+    }
+  } else if (gainedPoints > 0) {
     if (state.target === 'red') {
       nextTarget = 'colour';
       nextPhase = redsLeft > 0 ? 'reds_cycle' : 'post_last_red_colour';

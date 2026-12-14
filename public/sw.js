@@ -1,4 +1,4 @@
-const CACHE_NAME = 'royal-snooker-3d-v1';
+const CACHE_NAME = 'royal-snooker-3d-v2';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -13,7 +13,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL_URLS))
+      .then((cache) =>
+        Promise.allSettled(
+          APP_SHELL_URLS.map((url) =>
+            fetch(url).then((res) => (res.ok ? cache.put(url, res) : undefined)),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -34,8 +40,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never intercept Supabase or third-party API/realtime traffic
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/rest/') || url.pathname.startsWith('/realtime/')) {
+  // Never intercept Supabase, third-party APIs, or Vite dev internals
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/rest/') ||
+    url.pathname.startsWith('/realtime/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/')
+  ) {
     return;
   }
 
@@ -49,6 +61,9 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req)),
+      .catch(async () => {
+        const cached = await caches.match(req);
+        return cached || Response.error();
+      }),
   );
 });

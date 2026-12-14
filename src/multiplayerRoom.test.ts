@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canLocalOnlinePlayerAct,
   createPendingStateSyncController,
   createSpectatorShotBuffer,
   extractNewSoundEvents,
   getSpectatorTargetSimTime,
   pushBallTickToBuffer,
+  resolveDistinctJoinName,
+  resolveFrameAdvanceUiState,
   routeIncomingStateSync,
   sampleInterpolatedBalls,
+  shouldRunAuthoritativeShotTimeout,
 } from './multiplayerRoom';
 
 test('SpectatorShotBuffer ignores stale shotIds and out-of-order seq numbers', () => {
@@ -305,4 +309,177 @@ test('sampleInterpolatedBalls preserves spin and pocket metadata from tickB', ()
   assert.equal(cue.pocketEntrySpeed, 0.9);
   assert.equal(cue.spinSide, 0.4);
 });
+
+test('resolveFrameAdvanceUiState grants Next Frame exclusively to winner in online mode', () => {
+  // Offline: always allowed
+  assert.deepEqual(
+    resolveFrameAdvanceUiState({
+      isOnline: false,
+      mySlotIndex: 1,
+      winnerIndex: 0,
+      isMatchDone: false,
+      winnerName: 'เสือ',
+    }),
+    {
+      canAdvance: true,
+      buttonText: 'เล่นเฟรมถัดไป',
+      waitingMessage: null,
+    },
+  );
+
+  // Online winner (frame over)
+  assert.deepEqual(
+    resolveFrameAdvanceUiState({
+      isOnline: true,
+      mySlotIndex: 0,
+      winnerIndex: 0,
+      isMatchDone: false,
+      winnerName: 'เสือ',
+    }),
+    {
+      canAdvance: true,
+      buttonText: 'เล่นเฟรมถัดไป',
+      waitingMessage: null,
+    },
+  );
+
+  // Online non-winner (frame over)
+  assert.deepEqual(
+    resolveFrameAdvanceUiState({
+      isOnline: true,
+      mySlotIndex: 1,
+      winnerIndex: 0,
+      isMatchDone: false,
+      winnerName: 'เสือ',
+    }),
+    {
+      canAdvance: false,
+      buttonText: 'เล่นเฟรมถัดไป',
+      waitingMessage: 'รอ เสือ กดเล่นเฟรมถัดไป...',
+    },
+  );
+
+  // Online non-winner (match over + blank winner fallback)
+  assert.deepEqual(
+    resolveFrameAdvanceUiState({
+      isOnline: true,
+      mySlotIndex: 1,
+      winnerIndex: 0,
+      isMatchDone: true,
+      winnerName: '   ',
+    }),
+    {
+      canAdvance: false,
+      buttonText: 'แข่งแมตช์ใหม่อีกครั้ง',
+      waitingMessage: 'รอ ผู้ชนะ กดเริ่มแมตช์ใหม่...',
+    },
+  );
+});
+
+test('canLocalOnlinePlayerAct blocks non-active slots, awaitingStateSync, and active shotRole', () => {
+  assert.equal(
+    canLocalOnlinePlayerAct({
+      isOnline: false,
+      mySlotIndex: 1,
+      activePlayerIndex: 0,
+      awaitingStateSync: true,
+      shotRole: 'spectator',
+    }),
+    true,
+  );
+
+  // Blocked while awaiting authoritative state_sync even if turn appears to match
+  assert.equal(
+    canLocalOnlinePlayerAct({
+      isOnline: true,
+      mySlotIndex: 0,
+      activePlayerIndex: 0,
+      awaitingStateSync: true,
+      shotRole: null,
+    }),
+    false,
+  );
+
+  // Blocked while a shot animation/role is active
+  assert.equal(
+    canLocalOnlinePlayerAct({
+      isOnline: true,
+      mySlotIndex: 0,
+      activePlayerIndex: 0,
+      awaitingStateSync: false,
+      shotRole: 'shooter',
+    }),
+    false,
+  );
+
+  // Blocked when it is another player's turn
+  assert.equal(
+    canLocalOnlinePlayerAct({
+      isOnline: true,
+      mySlotIndex: 1,
+      activePlayerIndex: 0,
+      awaitingStateSync: false,
+      shotRole: null,
+    }),
+    false,
+  );
+
+  // Allowed only when local slot matches activePlayerIndex, not awaiting sync, and no shotRole
+  assert.equal(
+    canLocalOnlinePlayerAct({
+      isOnline: true,
+      mySlotIndex: 1,
+      activePlayerIndex: 1,
+      awaitingStateSync: false,
+      shotRole: null,
+    }),
+    true,
+  );
+});
+
+test('shouldRunAuthoritativeShotTimeout only lets active local shooter time out in online mode', () => {
+  assert.equal(
+    shouldRunAuthoritativeShotTimeout({
+      isOnline: true,
+      mySlotIndex: 0,
+      activePlayerIndex: 1,
+      awaitingStateSync: false,
+      shotRole: null,
+    }),
+    false,
+  );
+
+  assert.equal(
+    shouldRunAuthoritativeShotTimeout({
+      isOnline: true,
+      mySlotIndex: 0,
+      activePlayerIndex: 0,
+      awaitingStateSync: true,
+      shotRole: null,
+    }),
+    false,
+  );
+
+  assert.equal(
+    shouldRunAuthoritativeShotTimeout({
+      isOnline: true,
+      mySlotIndex: 0,
+      activePlayerIndex: 0,
+      awaitingStateSync: false,
+      shotRole: null,
+    }),
+    true,
+  );
+});
+
+test('resolveDistinctJoinName prevents duplicate Player 1 / Thai default and custom names on room join', () => {
+  assert.equal(resolveDistinctJoinName('Player 1', 1, ['Player 1']), 'Player 2');
+  assert.equal(resolveDistinctJoinName('Player 1', 2, ['Player 1', 'Player 2']), 'Player 3');
+  assert.equal(resolveDistinctJoinName('ผู้เล่น 1', 1, ['ผู้เล่น 1']), 'ผู้เล่น 2');
+  assert.equal(resolveDistinctJoinName('   ', 1, ['ผู้เล่น 1']), 'ผู้เล่น 2');
+  assert.equal(resolveDistinctJoinName('เสือ', 1, ['Player 1']), 'เสือ');
+  assert.equal(resolveDistinctJoinName('เสือ', 1, ['เสือ']), 'เสือ (2)');
+});
+
+
 

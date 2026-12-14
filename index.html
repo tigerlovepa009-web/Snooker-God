@@ -203,14 +203,14 @@
 
       .rule-toast {
         position: fixed;
-        top: max(68px, calc(env(safe-area-inset-top) + 58px));
+        top: max(76px, calc(env(safe-area-inset-top) + 68px));
         left: 50%;
         transform: translate(-50%, -6px);
-        z-index: 14;
+        z-index: 15;
         pointer-events: none;
         padding: 7px 14px;
         max-width: min(92vw, 440px);
-        background: rgba(18, 6, 8, 0.9);
+        background: rgba(18, 6, 8, 0.94);
         border: 1px solid var(--border);
         border-radius: 10px;
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -246,6 +246,80 @@
       .rule-toast.is-frame-over {
         border-color: rgba(94, 212, 152, 0.6);
         color: #c8f7df;
+      }
+
+      .play-target-bar {
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 16;
+        display: none;
+        align-items: center;
+        gap: 7px;
+        max-width: calc(100vw - 128px);
+        padding: 6px 12px;
+        background: rgba(16, 10, 14, 0.9);
+        border: 1px solid rgba(237, 227, 210, 0.22);
+        border-radius: 8px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        color: var(--ivory);
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+      }
+
+      body.is-play-mode .play-target-bar:not([hidden]) {
+        display: inline-flex;
+      }
+
+      .play-target-bar.is-free-ball {
+        border-color: rgba(244, 196, 24, 0.72);
+        background: rgba(48, 34, 6, 0.94);
+        color: #fde68a;
+      }
+
+      .play-target-bar.is-foul-aim,
+      .score-target-row.is-foul-aim {
+        border-color: rgba(255, 90, 95, 0.78);
+        background: rgba(68, 14, 20, 0.94);
+        color: #fecaca;
+      }
+
+      .play-target-bar.is-touching {
+        border-color: rgba(77, 212, 172, 0.65);
+      }
+
+      .dzone-hint-banner {
+        position: fixed;
+        top: max(44px, calc(env(safe-area-inset-top) + 38px));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 14;
+        display: none;
+        align-items: center;
+        gap: 6px;
+        max-width: calc(100vw - 132px);
+        padding: 5px 12px;
+        background: rgba(10, 34, 24, 0.92);
+        border: 1px solid rgba(77, 212, 172, 0.56);
+        border-radius: 7px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+        color: #a7f3d0;
+        font-size: 11.5px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+      }
+
+      body.is-play-mode .dzone-hint-banner:not([hidden]) {
+        display: inline-flex;
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -702,6 +776,12 @@
         color: #1c1005;
       }
 
+      .overhead-icon-btn.is-active {
+        background: #2563eb;
+        border-color: rgba(191, 219, 254, 0.8);
+        color: #ffffff;
+      }
+
       .mode-btn:focus-visible,
       .cue-pull-track:focus-visible,
       .cue-spin-pad:focus-visible,
@@ -759,6 +839,8 @@
 
       body.is-title-screen .hud-header,
       body.is-title-screen .score-hud,
+      body.is-title-screen .play-target-bar,
+      body.is-title-screen .dzone-hint-banner,
       body.is-title-screen .rule-toast,
       body.is-title-screen .broadcast-bar-wrap,
       body.is-title-screen .hud-dock-wrap,
@@ -1721,20 +1803,22 @@
           align-self: start;
           justify-self: end;
           width: auto;
+          max-width: 100%;
           display: inline-flex;
+          flex-wrap: wrap;
+          justify-content: flex-end;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
         }
         .title-actions-secondary-row .title-btn {
           width: auto;
-          min-height: 36px;
-          padding: 6px 11px;
-          font-size: 11.5px;
+          min-height: 32px;
+          padding: 5px 9px;
+          font-size: 11px;
           border-radius: 999px;
-          gap: 5px;
-          background: rgba(24, 7, 10, 0.78);
+          gap: 4px;
+          background: rgba(24, 7, 10, 0.9);
           border-color: rgba(237, 227, 210, 0.22);
-          backdrop-filter: blur(8px);
         }
         .title-actions-primary-row {
           grid-area: actions;
@@ -1796,6 +1880,20 @@
         font-variant-numeric: tabular-nums;
         line-height: 1.1;
         text-align: center;
+      }
+
+      .shot-control-wrap.is-cancel {
+        border-color: rgba(248, 113, 113, 0.72);
+        background: rgba(46, 12, 16, 0.9);
+      }
+
+      .shot-control-wrap.is-cancel .shot-power {
+        color: #fca5a5;
+        font-size: 12px;
+      }
+
+      .shot-control-wrap.is-cancel .shot-hint {
+        color: #fecaca;
       }
 
       .cue-pull-track {
@@ -2722,6 +2820,18 @@
         padding-top: 2px;
       }
 
+      .fs-waiting-note {
+        margin: 0;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: rgba(244, 196, 24, 0.12);
+        border: 1px solid rgba(244, 196, 24, 0.34);
+        color: #fde68a;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: center;
+      }
+
       .fs-btn {
         appearance: none;
         width: 100%;
@@ -3029,6 +3139,78 @@
 
       .foul-freeball-callout[hidden] {
         display: none;
+      }
+
+      /* Rules & Controls Guide Modal */
+      .guide-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 42;
+        background: rgba(8, 3, 5, 0.76);
+      }
+
+      .guide-backdrop[hidden],
+      .guide-modal[hidden] {
+        display: none;
+      }
+
+      .guide-modal {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 43;
+        width: min(500px, calc(100vw - 24px));
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 18px 20px 16px;
+        background: rgba(23, 7, 10, 0.98);
+        border: 1px solid rgba(212, 168, 79, 0.46);
+        border-radius: 16px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+        color: #faf7f2;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .guide-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .guide-panel[hidden] {
+        display: none;
+      }
+
+      .guide-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .guide-item {
+        padding: 9px 11px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(237, 227, 210, 0.14);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .guide-item-title {
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #f4c418;
+      }
+
+      .guide-item-desc {
+        font-size: 12px;
+        line-height: 1.45;
+        color: #e6dccf;
       }
 
       /* Bottom-Left Compact Semi-Transparent Spin Trigger (Play Mode only) */
@@ -3583,12 +3765,33 @@
           bottom: max(8px, env(safe-area-inset-bottom));
           gap: 2px;
         }
+        .view-mode-icon-btn {
+          height: 30px;
+          min-height: 30px;
+        }
+        .view-mode-icon-btn svg {
+          width: 15px;
+          height: 15px;
+        }
         .cue-spin-pad {
           width: 44px;
           height: 44px;
         }
         .cue-spin-label {
           font-size: 10px;
+        }
+        .play-target-bar {
+          top: max(6px, env(safe-area-inset-top));
+          padding: 4px 10px;
+          font-size: 11px;
+        }
+        .dzone-hint-banner {
+          top: max(34px, calc(env(safe-area-inset-top) + 30px));
+          padding: 3px 9px;
+          font-size: 10.5px;
+        }
+        .rule-toast {
+          top: max(62px, calc(env(safe-area-inset-top) + 56px));
         }
         .cue-spin-modal-card {
           flex-direction: row;
@@ -3836,6 +4039,502 @@
           font-size: 13.5px;
         }
       }
+
+      /* Title Account Bar + Official Google Sign-In Button */
+      .title-account-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: rgba(24, 9, 13, 0.92);
+        border: 1px solid rgba(212, 168, 79, 0.28);
+      }
+
+      .title-account-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .title-account-name-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #faf7f2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .title-account-sub {
+        font-size: 11.5px;
+        color: rgba(237, 227, 210, 0.74);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .title-account-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .title-mini-btn {
+        appearance: none;
+        min-height: 36px;
+        padding: 6px 11px;
+        border-radius: 9px;
+        border: 1px solid rgba(212, 168, 79, 0.42);
+        background: rgba(212, 168, 79, 0.14);
+        color: #fde68a;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .title-mini-btn:hover {
+        background: rgba(212, 168, 79, 0.24);
+      }
+
+      /* Official Sign in with Google Button */
+      .gsi-material-button {
+        -moz-user-select: none;
+        -webkit-user-select: none;
+        user-select: none;
+        appearance: none;
+        background-color: #ffffff;
+        border: 1px solid #747775;
+        border-radius: 8px;
+        box-sizing: border-box;
+        color: #1f1f1f;
+        cursor: pointer;
+        font-family: 'Plus Jakarta Sans', 'Roboto', arial, sans-serif;
+        font-size: 13px;
+        font-weight: 600;
+        height: 36px;
+        letter-spacing: 0.2px;
+        outline: none;
+        overflow: hidden;
+        padding: 0 12px;
+        position: relative;
+        text-align: center;
+        vertical-align: middle;
+        white-space: nowrap;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.18s ease, box-shadow 0.18s ease;
+      }
+
+      .gsi-material-button:hover {
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+
+      .gsi-material-button:disabled {
+        cursor: wait;
+        opacity: 0.68;
+      }
+
+      .gsi-material-button .gsi-material-button-content-wrapper {
+        display: flex;
+        align-items: center;
+        flex-direction: row;
+        gap: 8px;
+        height: 100%;
+      }
+
+      .gsi-material-button .gsi-material-button-icon {
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .gsi-material-button .gsi-material-button-contents {
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      @media (orientation: landscape) and (max-height: 540px) {
+        .title-account-bar {
+          grid-area: showcase;
+          align-self: end;
+          justify-self: end;
+          position: relative;
+          z-index: 2;
+          padding: 6px 9px;
+          gap: 8px;
+          max-width: 100%;
+        }
+        .title-screen:not([data-title-view='home']) .title-account-bar {
+          display: none;
+        }
+        .title-account-name-row {
+          font-size: 11.5px;
+        }
+        .title-account-sub {
+          font-size: 10.5px;
+        }
+        .gsi-material-button {
+          height: 32px;
+          padding: 0 9px;
+          font-size: 11.5px;
+        }
+        .title-mini-btn {
+          min-height: 32px;
+          padding: 4px 8px;
+          font-size: 11px;
+        }
+      }
+
+      /* Account, Google Sheets & Personal Locker Modal */
+      .locker-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 44;
+        background: rgba(8, 3, 5, 0.78);
+      }
+
+      .locker-backdrop[hidden],
+      .locker-modal[hidden] {
+        display: none;
+      }
+
+      .locker-modal {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 45;
+        width: min(620px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 18px 20px 16px;
+        background: rgba(23, 7, 10, 0.98);
+        border: 1px solid rgba(212, 168, 79, 0.46);
+        border-radius: 16px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+        color: #faf7f2;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .locker-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+
+      .locker-tabs .pp-seg-btn {
+        min-width: 0;
+        padding: 8px 6px;
+        font-size: clamp(11.5px, 3vw, 13px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .locker-panel[hidden] {
+        display: none;
+      }
+
+      .locker-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .locker-wallet-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(212, 168, 79, 0.25);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .locker-wallet-strip[hidden],
+      .sheet-confirm-bar[hidden],
+      .account-box [hidden] {
+        display: none;
+      }
+
+      .locker-coins-value {
+        color: #f4c418;
+        font-weight: 800;
+        font-size: 16px;
+      }
+
+      .locker-section-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: rgba(237, 227, 210, 0.8);
+        letter-spacing: 0.02em;
+      }
+
+      .locker-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 8px;
+      }
+
+      @media (min-width: 500px) {
+        .locker-grid.is-two-col {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .locker-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 11px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .locker-card.is-equipped {
+        border-color: rgba(91, 227, 157, 0.65);
+        background: rgba(22, 101, 52, 0.22);
+      }
+
+      .locker-card-top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .locker-swatch {
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        flex-shrink: 0;
+      }
+
+      .locker-swatch.is-cue {
+        width: 32px;
+        height: 12px;
+        border-radius: 999px;
+      }
+
+      .locker-card-name {
+        font-size: 13px;
+        font-weight: 700;
+        color: #faf7f2;
+      }
+
+      .locker-card-desc {
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: rgba(237, 227, 210, 0.72);
+      }
+
+      .locker-card-btn {
+        appearance: none;
+        width: 100%;
+        min-height: 34px;
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid rgba(212, 168, 79, 0.45);
+        background: rgba(212, 168, 79, 0.16);
+        color: #fde68a;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .locker-card-btn.is-equipped {
+        border-color: rgba(91, 227, 157, 0.5);
+        background: rgba(91, 227, 157, 0.14);
+        color: #a7f3d0;
+        cursor: default;
+      }
+
+      .locker-card-btn.is-equip {
+        border-color: rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.08);
+        color: #faf7f2;
+      }
+
+      .locker-card-btn:disabled:not(.is-equipped) {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .history-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 11px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 12.5px;
+      }
+
+      .history-row-main {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .history-row-title {
+        font-weight: 700;
+        color: #faf7f2;
+      }
+
+      .history-row-sub {
+        font-size: 11.5px;
+        color: rgba(237, 227, 210, 0.72);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .history-row-score {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
+      }
+
+      .history-result-win {
+        color: #6ee7b7;
+        font-weight: 800;
+      }
+
+      .history-result-loss {
+        color: #fca5a5;
+        font-weight: 700;
+      }
+
+      .account-box {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .account-box-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .account-id-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 800;
+        color: #f4c418;
+        font-size: 14px;
+      }
+
+      .sheet-input-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .sheet-input {
+        flex: 1 1 220px;
+        min-height: 36px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(237, 227, 210, 0.24);
+        background: rgba(12, 4, 6, 0.85);
+        color: #faf7f2;
+        font-size: 12.5px;
+      }
+
+      .sheet-confirm-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 9px;
+        background: rgba(212, 168, 79, 0.14);
+        border: 1px solid rgba(212, 168, 79, 0.55);
+        font-size: 12px;
+        color: #fef3c7;
+        flex-wrap: wrap;
+      }
+
+      .sheet-confirm-bar[hidden] {
+        display: none;
+      }
+
+      .sheet-registry-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sheet-registry-table th,
+      .sheet-registry-table td {
+        text-align: left;
+        padding: 5px 6px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .sheet-registry-table th {
+        color: rgba(237, 227, 210, 0.72);
+        font-weight: 700;
+      }
+
+      .account-status-note {
+        font-size: 12px;
+        line-height: 1.45;
+        color: rgba(237, 227, 210, 0.78);
+        margin: 0;
+      }
+
+      .account-status-note.is-error {
+        color: #fca5a5;
+      }
+
+      .account-status-note.is-ok {
+        color: #6ee7b7;
+      }
+
+      .app-choice-btn.is-locked,
+      .pp-appearance-btn.is-locked {
+        opacity: 0.72;
+      }
     </style>
   </head>
   <body data-scene-ready="false" data-state="title" data-orientation-guard="false" data-compact-landscape="false" class="is-title-screen">
@@ -3860,7 +4559,7 @@
       class="top-left-menu-dropdown"
       role="menu"
       hidden
-      style="position:fixed;top:calc(env(safe-area-inset-top, 0px) + 58px);left:calc(env(safe-area-inset-left, 0px) + 14px);z-index:45;display:none;flex-direction:column;gap:6px;min-width:168px;padding:8px;border-radius:12px;background:rgba(18,12,14,0.92);border:1px solid rgba(255,255,255,0.14);backdrop-filter:blur(10px);box-shadow:0 10px 28px rgba(0,0,0,0.45);"
+      style="position:fixed;top:calc(env(safe-area-inset-top, 0px) + 58px);left:calc(env(safe-area-inset-left, 0px) + 14px);z-index:45;display:none;flex-direction:column;gap:6px;min-width:168px;padding:8px;border-radius:12px;background:rgba(18,12,14,0.96);border:1px solid rgba(255,255,255,0.14);box-shadow:0 10px 28px rgba(0,0,0,0.45);"
     >
       <button
         type="button"
@@ -3882,6 +4581,31 @@
           <line x1="17" y1="9" x2="23" y2="15"></line>
         </svg>
         <span>เสียง</span>
+      </button>
+      <button
+        type="button"
+        id="menuGuideBtn"
+        class="mode-btn"
+        style="display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;background:rgba(212,168,79,0.14);color:#fde68a;font-size:13px;font-weight:600;justify-content:flex-start;"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px;flex-shrink:0;">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <span>กติกา &amp; ปุ่มควบคุม</span>
+      </button>
+      <button
+        type="button"
+        id="menuLockerBtn"
+        class="mode-btn"
+        style="display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.08);color:#faf7f2;font-size:13px;font-weight:600;justify-content:flex-start;"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="#d4a84f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px;flex-shrink:0;">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>คลัง &amp; บัญชีผู้เล่น</span>
       </button>
       <button
         type="button"
@@ -3974,6 +4698,35 @@
           </svg>
           <h1 class="title-subtitle">สนุกเกอร์ 3 มิติ · กติกาสากล</h1>
           <p class="title-meta">โต๊ะมาตรฐาน 10×20 · 22 ลูก · วางลูกขาวใน D-Zone · นาฬิกา 45 วิ</p>
+        </div>
+
+        <div id="titleAccountBar" class="title-account-bar" role="region" aria-label="บัญชีผู้เล่นและคลัง">
+          <div class="title-account-meta">
+            <div class="title-account-name-row">
+              <span id="titleAccountName">ผู้เล่นทั่วไป (Guest)</span>
+            </div>
+            <div id="titleAccountSub" class="title-account-sub">300 เหรียญ · ยังไม่ได้เชื่อม Google Sheet</div>
+          </div>
+          <div class="title-account-actions">
+            <button type="button" id="titleGoogleSignInBtn" class="gsi-material-button">
+              <div class="gsi-material-button-state"></div>
+              <div class="gsi-material-button-content-wrapper">
+                <div class="gsi-material-button-icon">
+                  <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                    <path fill="none" d="M0 0h48v48H0z"></path>
+                  </svg>
+                </div>
+                <span class="gsi-material-button-contents">Sign in with Google</span>
+              </div>
+            </button>
+            <button type="button" id="titleAccountManageBtn" class="title-mini-btn" hidden>
+              บัญชี &amp; Sheet
+            </button>
+          </div>
         </div>
 
         <div id="titleHomeMenu" class="title-home-menu" role="group" aria-label="เลือกโหมดหลัก">
@@ -4190,6 +4943,17 @@
               </span>
               <span id="titleStatsMeta" class="title-btn-sub">Break สูงสุด</span>
             </button>
+            <button type="button" id="titleLockerBtn" class="title-btn title-btn-secondary">
+              <span class="title-btn-main">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <line x1="3" y1="10" x2="21" y2="10" />
+                  <circle cx="12" cy="15" r="1.5" fill="currentColor" />
+                </svg>
+                คลังไอเทม
+              </span>
+              <span id="titleLockerMeta" class="title-btn-sub">300 เหรียญ</span>
+            </button>
             <button type="button" id="titleInstallBtn" class="title-btn title-btn-secondary" hidden>
               <span class="title-btn-main">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -4220,6 +4984,15 @@
         <span id="targetSwatch" class="target-swatch" aria-hidden="true"></span>
         <span id="targetLabel">เป้า: ลูกแดง (เหลือ 15)</span>
       </div>
+    </div>
+
+    <div id="playTargetBar" class="play-target-bar" aria-live="polite" hidden>
+      <span id="playTargetSwatch" class="target-swatch" aria-hidden="true"></span>
+      <span id="playTargetLabel">เป้า: ลูกแดง (เหลือ 15)</span>
+    </div>
+
+    <div id="dZoneHintBanner" class="dzone-hint-banner" role="status" aria-live="polite" hidden>
+      วางลูกขาวในวง D · แตะลากลูกขาวเพื่อย้ายจุด หรือเล็งแทงได้เลย
     </div>
 
     <div id="ruleToast" class="rule-toast" role="status" aria-live="polite" hidden></div>
@@ -4350,6 +5123,7 @@
         <div id="fsStandings"></div>
       </div>
       <div class="fs-actions">
+        <p id="fsWaitingNote" class="fs-waiting-note" role="status" aria-live="polite" hidden></p>
         <button type="button" id="fsNextActionBtn" class="fs-btn fs-btn-primary" data-start="true">
           เล่นเฟรมถัดไป
         </button>
@@ -4455,6 +5229,206 @@
       </div>
     </section>
 
+    <div id="guideBackdrop" class="guide-backdrop" hidden></div>
+    <section
+      id="guideModal"
+      class="guide-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="guideTitle"
+      hidden
+    >
+      <div class="stats-header">
+        <div class="stats-title-group">
+          <span class="stats-kicker">ROYAL SNOOKER 3D · HANDBOOK</span>
+          <h2 id="guideTitle" class="stats-title">กติกา &amp; ปุ่มควบคุม</h2>
+        </div>
+        <button type="button" id="guideCloseBtn" class="stats-mini-btn">ปิด</button>
+      </div>
+      <div id="guideTabs" class="guide-tabs" role="tablist" aria-label="หมวดคู่มือ">
+        <button type="button" class="pp-seg-btn is-active" data-guide-tab="controls" role="tab" aria-selected="true">การควบคุม</button>
+        <button type="button" class="pp-seg-btn" data-guide-tab="rules" role="tab" aria-selected="false">กติกา Snooker</button>
+      </div>
+      <div id="guidePanelControls" class="guide-panel" role="tabpanel">
+        <div class="guide-list">
+          <div class="guide-item">
+            <span class="guide-item-title">เล็งและปรับความละเอียด</span>
+            <span class="guide-item-desc">ลากซ้าย-ขวาบนโต๊ะเพื่อหันแนวคิว ลากขึ้น-ลงเพื่อปรับระยะซูม กดปุ่มเป้าเล็ง (ซ้ายล่าง) หรือกด Shift ค้างเพื่อเล็งละเอียด</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-item-title">ควบคุมแรงแทง &amp; ยกเลิกการแทง</span>
+            <span class="guide-item-desc">ลากแถบคิวด้านขวาลงเพื่อตั้งแรง แล้วปล่อยเพื่อแทง หากต้องการยกเลิก ให้ดึงกลับโซนบนสุด (0–7% &ldquo;ยกเลิก&rdquo;) กด Esc หรือคลิกขวา</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-item-title">วางลูกขาวในวง D (Ball-in-Hand)</span>
+            <span class="guide-item-desc">เมื่อเปิดเฟรมใหม่ คู่แข่งฟาวล์ลูกขาวลงหลุม หรือช่วงชิงดำ แตะลากที่ลูกขาวโดยตรงเพื่อย้ายตำแหน่งในวง D</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-item-title">สกรู / ไซด์ (Cue Spin) &amp; มุมมองโต๊ะ</span>
+            <span class="guide-item-desc">แตะลูกขาวมุมซ้ายล่างเพื่อปรับจุดตี กดปุ่มหรือคีย์ <strong>V</strong> เพื่อเหลือบมองจากด้านบน (Overhead) หรือกดไอคอนดวงตาเพื่อหมุนโต๊ะ 3 มิติอิสระ</span>
+          </div>
+        </div>
+      </div>
+      <div id="guidePanelRules" class="guide-panel" role="tabpanel" hidden>
+        <div class="guide-list">
+          <div class="guide-item">
+            <span class="guide-item-title">ลำดับการแทงและแต้มลูก</span>
+            <span class="guide-item-desc">แทงลูกแดง (1 แต้ม) สลับลูกสี (เหลือง 2 · เขียว 3 · น้ำตาล 4 · น้ำเงิน 5 · ชมพู 6 · ดำ 7) เมื่อลูกแดงหมดโต๊ะ ให้เก็บลูกสีเรียงจากเหลืองถึงดำ</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-item-title">ฟาวล์ &amp; ตัวเลือกหลังฟาวล์</span>
+            <span class="guide-item-desc">แทงไม่โดนเป้า โดนลูกผิดลำดับ หรือลูกขาวลงหลุม เสีย 4–7 แต้ม (HUD จะเตือนสีแดงหากกำลังเล็งโดนลูกที่ทำให้ฟาวล์) คู่แข่งเลือกแทงเองหรือส่งกลับได้</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-item-title">Touching Ball &amp; Free Ball</span>
+            <span class="guide-item-desc">หากลูกขาวชิดลูกเป้าอยู่แล้ว สามารถแทงหนีออกได้โดยไม่ฟาวล์ · หากโดนวางสนุ๊กหลังฟาวล์ จะได้รับสิทธิ์ Free Ball แทงลูกใดก็ได้แทนลูกเป้า</span>
+          </div>
+          <div class="guide-item">
+            <span class="guide-item-title">ชิงดำ (Re-spotted Black)</span>
+            <span class="guide-item-desc">หากเคลียร์ลูกหมดโต๊ะแล้วคะแนนเท่ากัน จะตั้งลูกดำใหม่บนจุดและวางลูกขาวในวง D เพื่อแทงตัดสินผู้ชนะเฟรม</span>
+          </div>
+        </div>
+      </div>
+      <div class="stats-footer">
+        <span class="stats-kpi-sub">คีย์ลัด: V มุมมองบน · Shift เล็งละเอียด · Esc ยกเลิกแรงแทง</span>
+        <button type="button" id="guideDoneBtn" class="stats-mini-btn">เข้าใจแล้ว</button>
+      </div>
+    </section>
+
+    <div id="accountLockerBackdrop" class="locker-backdrop" hidden></div>
+    <section
+      id="accountLockerModal"
+      class="locker-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accountLockerTitle"
+      hidden
+    >
+      <div class="stats-header">
+        <div class="stats-title-group">
+          <span class="stats-kicker">CLOUD PROFILE · LOCKER &amp; PLAYER REGISTRY</span>
+          <h2 id="accountLockerTitle" class="stats-title">คลังไอเทม &amp; บัญชีผู้เล่น</h2>
+        </div>
+        <button type="button" id="lockerCloseBtn" class="stats-mini-btn">ปิด</button>
+      </div>
+
+      <div id="lockerTabs" class="locker-tabs" role="tablist" aria-label="หมวดคลังและบัญชี">
+        <button type="button" class="pp-seg-btn is-active" data-locker-tab="locker" role="tab" aria-selected="true">คลังไอเทม</button>
+        <button type="button" class="pp-seg-btn" data-locker-tab="history" role="tab" aria-selected="false">ประวัติการแข่ง</button>
+        <button type="button" class="pp-seg-btn" data-locker-tab="account" role="tab" aria-selected="false">บัญชี &amp; Sheet</button>
+      </div>
+
+      <div id="lockerPanelLocker" class="locker-panel" role="tabpanel">
+        <div class="locker-wallet-strip">
+          <span>ยอดเหรียญสะสมของฉัน</span>
+          <span id="lockerCoinsValue" class="locker-coins-value">300 เหรียญ</span>
+        </div>
+        <span class="locker-section-title">ผ้าสักหลาดโต๊ะสนุกเกอร์</span>
+        <div id="lockerClothGrid" class="locker-grid"></div>
+        <span class="locker-section-title">ไม้คิว 3 มิติประจำตัว</span>
+        <div id="lockerCueGrid" class="locker-grid is-two-col"></div>
+      </div>
+
+      <div id="lockerPanelHistory" class="locker-panel" role="tabpanel" hidden>
+        <div class="locker-wallet-strip">
+          <span id="historyAccountSummary">ผู้เล่นทั่วไป · บันทึกลงเครื่อง</span>
+          <span id="historyCountText" class="stats-kpi-sub">0 แมตช์</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+
+      <div id="lockerPanelAccount" class="locker-panel" role="tabpanel" hidden>
+        <div class="account-box">
+          <div class="account-box-head">
+            <div>
+              <div id="accountProfileName" style="font-weight:700;font-size:14px;">ยังไม่ได้เข้าสู่ระบบ (โหมด Guest)</div>
+              <div id="accountProfileSub" class="account-status-note">เข้าสู่ระบบด้วย Google เพื่อบันทึกรหัสผู้เล่นและซิงก์สถิติ/คลังข้ามเครื่อง</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="modalGoogleSignInBtn" class="gsi-material-button">
+                <div class="gsi-material-button-state"></div>
+                <div class="gsi-material-button-content-wrapper">
+                  <div class="gsi-material-button-icon">
+                    <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
+                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
+                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
+                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
+                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
+                      <path fill="none" d="M0 0h48v48H0z"></path>
+                    </svg>
+                  </div>
+                  <span class="gsi-material-button-contents">Sign in with Google</span>
+                </div>
+              </button>
+              <button type="button" id="accountSignOutBtn" class="stats-mini-btn is-danger" hidden>ออกจากระบบ</button>
+            </div>
+          </div>
+          <div id="accountIdRow" class="locker-wallet-strip" hidden>
+            <span>รหัสผู้เล่นประจำตัว (Player ID)</span>
+            <span id="accountPlayerIdCode" class="account-id-code">SNK-000000</span>
+          </div>
+        </div>
+
+        <div class="account-box">
+          <div class="account-box-head">
+            <strong style="font-size:13px;">ทะเบียนรหัสผู้เล่นบน Google Sheets</strong>
+            <a id="sheetOpenLink" class="stats-mini-btn" href="https://docs.google.com/spreadsheets" target="_blank" rel="noopener noreferrer" hidden style="text-decoration:none;">เปิด Google Sheet</a>
+          </div>
+          <p class="account-status-note">
+            คอลัมน์แนะนำ (6 ช่อง): <code>player_id</code> · <code>auth_uid</code> · <code>display_name</code> · <code>email</code> · <code>created_at</code> · <code>last_login_at</code>
+          </p>
+          <div class="sheet-input-row">
+            <input
+              id="sheetIdInput"
+              class="sheet-input"
+              type="text"
+              placeholder="วางลิงก์หรือรหัส Google Sheet ที่มีอยู่ (หรือกดสร้างอัตโนมัติ)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="sheetLinkSyncBtn" class="stats-mini-btn">เชื่อม &amp; บันทึกรหัส</button>
+            <button type="button" id="sheetCreateBtn" class="title-mini-btn">สร้าง Sheet ให้อัตโนมัติ</button>
+          </div>
+          <div id="sheetConfirmBar" class="sheet-confirm-bar" hidden>
+            <span id="sheetConfirmText">ยืนยันการเขียนรหัสผู้เล่นลง Google Sheets?</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="sheetConfirmCancelBtn" class="stats-mini-btn">ยกเลิก</button>
+              <button type="button" id="sheetConfirmProceedBtn" class="title-mini-btn">ยืนยันดำเนินการ</button>
+            </div>
+          </div>
+          <p id="sheetStatusNote" class="account-status-note">ยังไม่ได้เชื่อมต่อ Google Sheet — กดเข้าสู่ระบบด้วย Google แล้วเลือกสร้างหรือเชื่อม Sheet ได้เลย</p>
+          <div id="sheetPreviewWrap" hidden style="overflow-x:auto;">
+            <table class="sheet-registry-table">
+              <thead>
+                <tr>
+                  <th>รหัสผู้เล่น</th>
+                  <th>ชื่อ</th>
+                  <th>เข้าสู่ระบบล่าสุด</th>
+                </tr>
+              </thead>
+              <tbody id="sheetRegistryTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="account-box">
+          <div class="account-box-head">
+            <strong style="font-size:13px;">ซิงก์สถิติ &amp; คลังไอเทมบน Supabase</strong>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="supabaseSyncNowBtn" class="stats-mini-btn">ซิงก์ตอนนี้</button>
+              <button type="button" id="supabaseCopySqlBtn" class="stats-mini-btn" hidden>คัดลอก SQL</button>
+            </div>
+          </div>
+          <p id="supabaseStatusNote" class="account-status-note">พร้อมเชื่อมต่อ Supabase สำหรับสถิติ ประวัติการแข่ง และคลังส่วนตัวของแต่ละบัญชี</p>
+        </div>
+      </div>
+
+      <div class="stats-footer">
+        <span id="lockerFooterNote" class="stats-kpi-sub">ชนะแมตช์และทำเบรกสูงเพื่อรับเหรียญปลดล็อกไอเทม</span>
+        <button type="button" id="lockerDoneBtn" class="stats-mini-btn">เสร็จสิ้น</button>
+      </div>
+    </section>
+
     <div id="hudDockWrap" class="hud-dock-wrap">
       <button
         id="dockToggleBtn"
@@ -4471,6 +5445,20 @@
     </div>
 
     <div id="cueSpinTriggerWrap" class="cue-spin-trigger-wrap">
+      <button
+        type="button"
+        id="overheadGlanceBtn"
+        class="view-mode-icon-btn overhead-icon-btn"
+        aria-label="มุมมองจากด้านบน (V)"
+        aria-pressed="false"
+        title="มุมมองจากด้านบน (V)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <line x1="9" y1="5" x2="9" y2="19" />
+          <circle cx="15" cy="12" r="2" fill="currentColor" />
+        </svg>
+      </button>
       <button
         type="button"
         id="fineAimToggleBtn"
@@ -4632,6 +5620,8 @@
         getSnookerBallSwatchHex,
         respotColourBallsInOrder,
         createInitialSnookerFrameState,
+        detectTouchingBalls,
+        evaluateAimTargetValidity,
         evaluateSnookerShotOutcome,
         computeRemainingPointsOnTable,
         AIM_TUNING,
@@ -4700,6 +5690,7 @@
       import {
         SHOOTER_STREAM_CONFIG,
         SPECTATOR_INTERP_CONFIG,
+        canLocalOnlinePlayerAct,
         createOnlineRoom,
         createPendingStateSyncController,
         createSpectatorShotBuffer,
@@ -4708,11 +5699,45 @@
         joinOnlineRoom,
         leaveOnlineRoom,
         pushBallTickToBuffer,
+        resolveDistinctJoinName,
+        resolveFrameAdvanceUiState,
         routeIncomingStateSync,
         sampleInterpolatedBalls,
+        shouldRunAuthoritativeShotTimeout,
         startOnlineRoomMatch,
         subscribeToOnlineRoom,
       } from '/src/multiplayerRoom.ts';
+      import {
+        buildSpreadsheetWebUrl,
+        createPlayerRegistrySpreadsheet,
+        extractSpreadsheetId,
+        getCachedSheetsAccessToken,
+        initGoogleAuthObserver,
+        loadLinkedSheetConfig,
+        saveLinkedSheetConfig,
+        signInWithGoogleForSheets,
+        signOutGoogleAccount,
+        syncPlayerIdToSheet,
+      } from '/src/googleAuthAndSheets.ts';
+      import {
+        LOCKER_ITEMS,
+        SUPABASE_ACCOUNT_SQL_SNIPPET,
+        computeMatchCoinReward,
+        createDefaultWalletState,
+        equipLockerItem,
+        fetchAndSyncCloudAccount,
+        getClothItemId,
+        getCueItemId,
+        isItemUnlocked,
+        loadLocalMatchHistory,
+        loadLocalWallet,
+        pushCloudAccountState,
+        recordCloudMatchHistory,
+        saveLocalMatchHistory,
+        saveLocalWallet,
+        unlockLockerItem,
+        walletToTableAppearance,
+      } from '/src/playerCloudSync.ts';
 
       // =========================================================================
       // 1. INTERNATIONAL SNOOKER TABLE SPECIFICATION (10 x 20 BED, TIGHT POCKETS)
@@ -7782,6 +8807,7 @@
       let shotTelemetry = {
         active: false,
         firstContactBallId: null,
+        touchingOnBallIds: [],
         pocketedIds: [],
         cueScratched: false,
         shooterIndex: 0,
@@ -7789,6 +8815,14 @@
         shooterRole: 'human',
         preShotBreak: 0,
       };
+      let overheadGlanceActive = false;
+      let guideModalOpen = false;
+      let activeGuideTab = 'controls';
+      let lastClockWarnSec = -1;
+      let lastPlayedFoulKey = '';
+      let currentAimValidity = 'none';
+      let currentAimHitBallId = null;
+      let currentTouchingOnIds = [];
       let ruleToastTimer = 0;
 
       function loadCareerStats() {
@@ -7814,6 +8848,24 @@
       }
 
       let careerStats = loadCareerStats();
+      let playerWallet = loadLocalWallet(null);
+      let matchHistoryRecords = loadLocalMatchHistory(null);
+      let authSessionUser = null;
+      let linkedSheetConfig = loadLinkedSheetConfig();
+      let sheetRegistryEntries = [];
+      let cloudSyncStatus = {
+        supabaseReady: false,
+        schemaMissing: false,
+        lastError: '',
+        lastSyncedAt: '',
+      };
+      let accountLockerModalOpen = false;
+      let activeLockerTab = 'locker';
+      let pendingSheetAction = null; // { kind: 'create' | 'link_sync', spreadsheetId?: string } | null
+      let authBusy = false;
+      let sheetBusy = false;
+
+      tableAppearance = normalizeTableAppearance(walletToTableAppearance(playerWallet));
 
       const titleScreenEl = document.getElementById('titleScreen');
       const titleGoCreateRoomBtnEl = document.getElementById('titleGoCreateRoomBtn');
@@ -7843,6 +8895,7 @@
         players: [],
       };
       let onlineSession = null; // { room, players, mySlotIndex, isHost }
+      let onlineMatchConfig = null;
       let onlineRoomSub = null;
       let onlineAimThrottleMs = 0;
       let onlineAimFlushTimer = null;
@@ -7854,9 +8907,13 @@
       // Authoritative Shooter Stream & Spectator Buffer state
       let shotRole = null; // 'shooter' | 'spectator' | null (locked per shot)
       let shotRoleShotId = '';
+      let awaitingStateSync = false;
+      let awaitingStateSyncTimer = 0;
       let lastCompletedShotId = '';
       const olderShotIds = new Set();
       let pendingStateSync = null;
+      let onlineDZoneThrottleMs = 0;
+      let onlineDZoneFlushTimer = null;
       let activeShotId = '';
       let shotSimTime = 0;
       let shooterTickSeq = 0;
@@ -8071,21 +9128,68 @@
         }
       }
 
+      function setAwaitingStateSync(active) {
+        if (awaitingStateSyncTimer) {
+          window.clearTimeout(awaitingStateSyncTimer);
+          awaitingStateSyncTimer = 0;
+        }
+        awaitingStateSync = Boolean(active && onlineSession);
+        document.body.dataset.awaitingSync = awaitingStateSync ? 'true' : 'false';
+        if (awaitingStateSync) {
+          awaitingStateSyncTimer = window.setTimeout(() => {
+            awaitingStateSyncTimer = 0;
+            if (!awaitingStateSync) return;
+            awaitingStateSync = false;
+            document.body.dataset.awaitingSync = 'false';
+            updateScoreUI();
+            updateConcedeButtonState();
+            updateCueRigVisual(0);
+            requestRender();
+          }, 3500);
+        }
+      }
+
+      function buildAuthoritativeSnapshot() {
+        return {
+          balls: simBalls.map((b) => {
+            const snapBall = {
+              id: b.id,
+              x: b.x,
+              y: b.y,
+              z: b.z,
+              pocketedId: b.pocketedId ?? null,
+              pocketStage: b.pocketStage ?? (b.pocketedId ? 'rest' : 'on_table'),
+            };
+            if (b.pocketSlot !== undefined) snapBall.pocketSlot = b.pocketSlot;
+            if (b.pocketEntryX !== undefined) snapBall.pocketEntryX = b.pocketEntryX;
+            if (b.pocketEntryZ !== undefined) snapBall.pocketEntryZ = b.pocketEntryZ;
+            if (b.pocketEntrySpeed !== undefined) snapBall.pocketEntrySpeed = b.pocketEntrySpeed;
+            return snapBall;
+          }),
+          matchState: structuredClone(matchState),
+          cueBallInHand,
+        };
+      }
+
       function isRemoteTurnBlocked() {
-        return Boolean(
-          onlineSession &&
-            appScreenState === 'playing' &&
-            appMode === 'play' &&
-            matchState.activePlayerIndex !== onlineSession.mySlotIndex,
-        );
+        if (!onlineSession || appScreenState !== 'playing' || appMode !== 'play') return false;
+        return !canLocalOnlinePlayerAct({
+          isOnline: true,
+          mySlotIndex: onlineSession.mySlotIndex,
+          activePlayerIndex: matchState.activePlayerIndex,
+          awaitingStateSync,
+          shotRole,
+        });
       }
 
       async function cleanupOnlineSession() {
         const sub = onlineRoomSub;
         const sess = onlineSession;
         pendingStateSyncController.discard();
+        setAwaitingStateSync(false);
         onlineRoomSub = null;
         onlineSession = null;
+        onlineMatchConfig = null;
         lastShotInitiatorSlot = null;
         remoteTargetAimAngle = null;
         shotRole = null;
@@ -8097,18 +9201,25 @@
         spectatorFallbackPhysics = false;
         pendingSpectatorSoundEvents = [];
         resetShooterStreamState('');
+        if (onlineDZoneFlushTimer !== null) {
+          window.clearTimeout(onlineDZoneFlushTimer);
+          onlineDZoneFlushTimer = null;
+        }
         if (onlineAimFlushTimer !== null) {
           window.clearTimeout(onlineAimFlushTimer);
           onlineAimFlushTimer = null;
         }
-        if (sub) {
-          try {
-            await sub.unsubscribe();
-          } catch {}
-        }
         if (sess?.room?.room_code) {
           try {
             await leaveOnlineRoom(sess.room.room_code, Boolean(sess.isHost));
+          } catch {}
+        }
+        if (sub) {
+          try {
+            await sub.sendBroadcast({ type: 'lobby_refresh' });
+          } catch {}
+          try {
+            await sub.unsubscribe();
           } catch {}
         }
       }
@@ -8156,20 +9267,29 @@
         if (!onlineSession) return;
         const maxPlayers = Math.max(2, Math.min(4, onlineSession.room.max_players || 2));
         const bestOf = normalizeBestOfFrames(onlineSession.room.best_of);
-        localMatchConfig.seatCount = maxPlayers;
-        localMatchConfig.bestOf = bestOf;
+        const baseProfiles = (localMatchConfig.profiles || []).map((p) => ({ ...p }));
+        const assignedNames = [];
         for (let i = 0; i < maxPlayers; i++) {
           const p = onlineSession.players.find((row) => row.slot_index === i);
-          if (p && localMatchConfig.profiles?.[i]) {
-            localMatchConfig.profiles[i] = {
-              ...localMatchConfig.profiles[i],
-              name: p.player_name,
-              avatarId: p.avatar_id || localMatchConfig.profiles[i].avatarId,
+          if (p && baseProfiles[i]) {
+            const safeName = resolveDistinctJoinName(p.player_name, i, assignedNames);
+            assignedNames.push(safeName);
+            baseProfiles[i] = {
+              ...baseProfiles[i],
+              name: safeName,
+              avatarId: p.avatar_id || baseProfiles[i].avatarId,
               role: 'human',
             };
+          } else if (baseProfiles[i]) {
+            assignedNames.push(baseProfiles[i].name);
           }
         }
-        saveLocalMatchConfig();
+        onlineMatchConfig = {
+          seatCount: maxPlayers,
+          bestOf,
+          aiDifficulty: localMatchConfig.aiDifficulty,
+          profiles: baseProfiles,
+        };
       }
 
       function broadcastOnlineEvent(event) {
@@ -8204,20 +9324,48 @@
         });
       }
 
-      function emitOnlineAimUpdate() {
+      function emitOnlineAimUpdate(immediate = false) {
         if (!onlineSession || isRemoteTurnBlocked()) return;
         const now = performance.now();
         if (onlineAimFlushTimer !== null) {
           window.clearTimeout(onlineAimFlushTimer);
           onlineAimFlushTimer = null;
         }
-        if (now - onlineAimThrottleMs >= 35) {
+        if (immediate || now - onlineAimThrottleMs >= 35) {
           sendAimPayloadNow();
         } else {
           onlineAimFlushTimer = window.setTimeout(() => {
             onlineAimFlushTimer = null;
             sendAimPayloadNow();
           }, 42);
+        }
+      }
+
+      function sendDZonePlaceNow() {
+        if (!onlineSession || isRemoteTurnBlocked() || !cueBallState) return;
+        onlineDZoneThrottleMs = performance.now();
+        broadcastOnlineEvent({
+          type: 'd_zone_place',
+          slotIndex: onlineSession.mySlotIndex,
+          x: cueBallState.x,
+          z: cueBallState.z,
+        });
+      }
+
+      function emitOnlineDZonePlace(immediate = false) {
+        if (!onlineSession || isRemoteTurnBlocked() || !cueBallState) return;
+        const now = performance.now();
+        if (onlineDZoneFlushTimer !== null) {
+          window.clearTimeout(onlineDZoneFlushTimer);
+          onlineDZoneFlushTimer = null;
+        }
+        if (immediate || now - onlineDZoneThrottleMs >= 45) {
+          sendDZonePlaceNow();
+        } else {
+          onlineDZoneFlushTimer = window.setTimeout(() => {
+            onlineDZoneFlushTimer = null;
+            sendDZonePlaceNow();
+          }, 50);
         }
       }
 
@@ -8266,6 +9414,7 @@
       const rotateGuardHintEl = document.getElementById('rotateGuardHint');
       const modeFullscreenBtnEl = document.getElementById('modeFullscreenBtn');
       const topLeftMenuBtnEl = document.getElementById('topLeftMenuBtn');
+      const overheadGlanceBtnEl = document.getElementById('overheadGlanceBtn');
       const fineAimToggleBtnEl = document.getElementById('fineAimToggleBtn');
       const viewModeIconBtnEl = document.getElementById('viewModeIconBtn');
 
@@ -8278,6 +9427,10 @@
       const targetSwatchEl = document.getElementById('targetSwatch');
       const targetLabelEl = document.getElementById('targetLabel');
       const scoreTargetRowEl = document.getElementById('scoreTargetRow');
+      const playTargetBarEl = document.getElementById('playTargetBar');
+      const playTargetSwatchEl = document.getElementById('playTargetSwatch');
+      const playTargetLabelEl = document.getElementById('playTargetLabel');
+      const dZoneHintBannerEl = document.getElementById('dZoneHintBanner');
       const ruleToastEl = document.getElementById('ruleToast');
 
       const broadcastStripEl = document.getElementById('broadcastStrip');
@@ -8291,6 +9444,7 @@
       const ppPanelPlayersEl = document.getElementById('ppPanelPlayers');
       const ppPanelAppearanceEl = document.getElementById('ppPanelAppearance');
       const ppCountGroupEl = document.getElementById('ppCountGroup');
+      const ppBestOfGroupEl = document.getElementById('ppBestOfGroup');
       const ppSeatTabsEl = document.getElementById('ppSeatTabs');
       const ppNameInputEl = document.getElementById('ppNameInput');
       const ppRoleGroupEl = document.getElementById('ppRoleGroup');
@@ -8306,6 +9460,7 @@
       const fsReasonEl = document.getElementById('fsReason');
       const fsScorelineEl = document.getElementById('fsScoreline');
       const fsStandingsEl = document.getElementById('fsStandings');
+      const fsWaitingNoteEl = document.getElementById('fsWaitingNote');
       const fsNextActionBtnEl = document.getElementById('fsNextActionBtn');
       const fsMenuBtnEl = document.getElementById('fsMenuBtn');
 
@@ -8385,6 +9540,9 @@
         if (state.phase === 'frame_over' || state.target === 'none') {
           return 'จบเฟรม';
         }
+        if (state.phase === 'respotted_black') {
+          return 'ชิงดำ! · แทงลูกดำ (7) ตัดสินเฟรม';
+        }
         const remSuffix =
           typeof remainingPoints === 'number' ? ` · บนโต๊ะ ${remainingPoints}` : '';
         if (state.freeBallActive) {
@@ -8401,6 +9559,69 @@
         const ptsMap = { yellow: 2, green: 3, brown: 4, blue: 5, pink: 6, black: 7 };
         const pts = ptsMap[state.target] ?? 0;
         return `เก็บสี: ${label} (${pts})${remSuffix}`;
+      }
+
+      function syncDZoneHintBanner() {
+        const showHint =
+          appScreenState === 'playing' &&
+          appMode === 'play' &&
+          !potDemoActive &&
+          cueBallInHand &&
+          playPhase === 'aiming' &&
+          !frameSummaryOpen &&
+          !foulOptionOpen &&
+          !statsModalOpen &&
+          !profilePopoverOpen &&
+          !guideModalOpen &&
+          !accountLockerModalOpen &&
+          !isBotTurnActive() &&
+          !isRemoteTurnBlocked() &&
+          matchState.frame.phase !== 'frame_over';
+        if (dZoneHintBannerEl) {
+          dZoneHintBannerEl.hidden = !showHint;
+          if (showHint) {
+            dZoneHintBannerEl.textContent =
+              matchState.frame.phase === 'respotted_black'
+                ? 'ชิงดำ! · วางลูกขาวในวง D แล้วแทงลูกดำ'
+                : 'วางลูกขาวในวง D · แตะลากลูกขาวเพื่อย้ายจุด หรือเล็งแทงได้เลย';
+          }
+        }
+        document.body.dataset.dZoneHint = showHint ? 'true' : 'false';
+      }
+
+      function syncTargetStatusHud(remainingPoints = computeRemainingPointsOnTable(matchState.frame, simBalls)) {
+        const frame = matchState.frame;
+        const showPlayTarget =
+          appScreenState === 'playing' &&
+          appMode === 'play' &&
+          !potDemoActive;
+        const isFoulAim = currentAimValidity === 'foul' && Boolean(currentAimHitBallId);
+        const hasTouching = currentTouchingOnIds.length > 0;
+        const baseText = formatTargetHudText(frame, remainingPoints);
+        const touchSuffix = hasTouching ? ' · Touching Ball' : '';
+        const foulSuffix =
+          isFoulAim && currentAimHitBallId
+            ? ` · ⚠ ระวังฟาวล์ (${getSnookerBallThaiLabel(currentAimHitBallId)})`
+            : '';
+        const fullText = `${baseText}${touchSuffix}${foulSuffix}`;
+        const swatchHex = getSnookerBallSwatchHex(frame.target);
+
+        if (targetSwatchEl) targetSwatchEl.style.background = swatchHex;
+        if (targetLabelEl) targetLabelEl.textContent = fullText;
+        if (scoreTargetRowEl) {
+          scoreTargetRowEl.classList.toggle('is-free-ball', Boolean(frame.freeBallActive));
+          scoreTargetRowEl.classList.toggle('is-foul-aim', isFoulAim);
+        }
+
+        if (playTargetBarEl) {
+          playTargetBarEl.hidden = !showPlayTarget;
+          playTargetBarEl.classList.toggle('is-free-ball', Boolean(frame.freeBallActive));
+          playTargetBarEl.classList.toggle('is-foul-aim', isFoulAim);
+          playTargetBarEl.classList.toggle('is-touching', hasTouching);
+        }
+        if (playTargetSwatchEl) playTargetSwatchEl.style.background = swatchHex;
+        if (playTargetLabelEl) playTargetLabelEl.textContent = fullText;
+        syncDZoneHintBanner();
       }
 
       const BREAK_BALL_ORDER = ['red', 'black', 'pink', 'blue', 'brown', 'green', 'yellow'];
@@ -8530,6 +9751,7 @@
           !potDemoActive &&
           !frameSummaryOpen &&
           !foulOptionOpen &&
+          !isRemoteTurnBlocked() &&
           (playPhase === 'aiming' || playPhase === 'pulling') &&
           canActivePlayerConcede(matchState, remainingPoints).allowed;
 
@@ -8617,13 +9839,7 @@
             scoreLastPotEl.textContent = '';
             scoreLastPotEl.hidden = true;
           }
-          if (targetSwatchEl) {
-            targetSwatchEl.style.background = getSnookerBallSwatchHex(frame.target);
-          }
-          if (targetLabelEl) {
-            targetLabelEl.textContent = formatTargetHudText(frame, remainingPoints);
-          }
-
+          syncTargetStatusHud(remainingPoints);
           renderBroadcastBar(remainingPoints);
 
           document.body.dataset.score = String(activeScore);
@@ -8645,6 +9861,8 @@
               : '';
         } else {
           updateConcedeButtonState(0);
+          if (playTargetBarEl) playTargetBarEl.hidden = true;
+          syncDZoneHintBanner();
           if (scoreValueEl) scoreValueEl.textContent = String(scoreState.score);
           if (breakStatEl) breakStatEl.hidden = true;
           if (oppScoreWrapEl) oppScoreWrapEl.hidden = true;
@@ -8749,6 +9967,9 @@
       let shiftHeld = false;
       let spinOverlayOpen = false;
 
+      const shotControlWrapEl = document.getElementById('shotControlWrap');
+      const PULL_CANCEL_THRESHOLD = 0.08;
+
       function isFineAimActive() {
         return appMode === 'play' && (fineAimPinned || shiftHeld);
       }
@@ -8762,8 +9983,38 @@
         }
       }
 
+      function syncOverheadGlanceUI() {
+        const active =
+          appScreenState === 'playing' &&
+          appMode === 'play' &&
+          !inGameFreeView &&
+          overheadGlanceActive;
+        document.body.dataset.overheadGlance = active ? 'true' : 'false';
+        if (overheadGlanceBtnEl) {
+          overheadGlanceBtnEl.classList.toggle('is-active', active);
+          overheadGlanceBtnEl.setAttribute('aria-pressed', String(active));
+        }
+      }
+
+      function setOverheadGlance(nextActive) {
+        if (appScreenState !== 'playing' || appMode !== 'play' || potDemoActive || inGameFreeView) {
+          overheadGlanceActive = false;
+          syncOverheadGlanceUI();
+          return;
+        }
+        const next = Boolean(nextActive) && (playPhase === 'aiming' || playPhase === 'pulling');
+        if (overheadGlanceActive === next) return;
+        overheadGlanceActive = next;
+        if (overheadGlanceActive) {
+          cutAnglePeekActive = false;
+        }
+        syncOverheadGlanceUI();
+        syncPlayCameraTarget(false);
+        requestRender();
+      }
+
       function openSpinOverlay() {
-        if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive()) return;
+        if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive() || isRemoteTurnBlocked()) return;
         endCuePlacementDrag();
         closePlayerPopover();
         spinOverlayOpen = true;
@@ -8851,7 +10102,8 @@
           playPhase === 'aiming' &&
           cueBallInHand &&
           !potDemoActive &&
-          !isBotTurnActive();
+          !isBotTurnActive() &&
+          !isRemoteTurnBlocked();
 
         document.body.dataset.cueInHand = appMode === 'play' && cueBallInHand ? 'true' : 'false';
         cueRig.cuePivot.visible = showCue;
@@ -8896,6 +10148,37 @@
           cueRig.aimRing.visible = true;
           cueRig.ghostBall.visible = true;
 
+          let nextValidity = 'none';
+          let nextHitBallId = null;
+          let nextTouchingIds = [];
+          if (appMode === 'play' && !potDemoActive && matchState.frame.phase !== 'frame_over') {
+            nextTouchingIds = detectTouchingBalls(
+              cueBallState,
+              simBalls,
+              matchState.frame.target,
+              matchState.frame.phase,
+              Boolean(matchState.frame.freeBallActive),
+              TABLE.ballRadius,
+            ).touchingOnIds;
+            if (preview.hitType === 'ball' && preview.hitBallId) {
+              nextHitBallId = preview.hitBallId;
+              nextValidity = evaluateAimTargetValidity(
+                preview.hitType,
+                preview.hitBallId,
+                matchState.frame,
+              );
+            }
+          }
+          const hudNeedsSync =
+            nextValidity !== currentAimValidity ||
+            nextHitBallId !== currentAimHitBallId ||
+            nextTouchingIds.join(',') !== currentTouchingOnIds.join(',');
+          currentAimValidity = nextValidity;
+          currentAimHitBallId = nextHitBallId;
+          currentTouchingOnIds = nextTouchingIds;
+          document.body.dataset.aimValidity = currentAimValidity;
+          document.body.dataset.touchingBall = currentTouchingOnIds.join(',');
+
           if (
             preview.hitType === 'ball' &&
             preview.targetBallX !== undefined &&
@@ -8903,11 +10186,21 @@
             preview.objectDirX !== undefined &&
             preview.objectDirZ !== undefined
           ) {
-            const isFreeBallAim = appMode === 'play' && !potDemoActive && Boolean(matchState.frame.freeBallActive);
-            cueRig.ghostBall.material.opacity = isFreeBallAim ? 0.44 : 0.4;
-            cueRig.ghostBall.material.color.setHex(isFreeBallAim ? 0xfde68a : 0xfcf8ec);
-            cueRig.aimRing.material.opacity = 0.92;
-            cueRig.aimRing.material.color.setHex(isFreeBallAim ? 0xf4c418 : 0xf9e18b);
+            const isFoulAim = currentAimValidity === 'foul';
+            const isFreeBallAim =
+              currentAimValidity === 'free_ball' ||
+              (appMode === 'play' && !potDemoActive && Boolean(matchState.frame.freeBallActive));
+            cueRig.ghostBall.material.opacity = isFoulAim ? 0.44 : isFreeBallAim ? 0.44 : 0.4;
+            cueRig.ghostBall.material.color.setHex(
+              isFoulAim ? 0xff5a5f : isFreeBallAim ? 0xfde68a : 0xfcf8ec,
+            );
+            cueRig.aimRing.material.opacity = isFoulAim ? 0.95 : 0.92;
+            cueRig.aimRing.material.color.setHex(
+              isFoulAim ? 0xff5a5f : isFreeBallAim ? 0xf4c418 : 0x5be39d,
+            );
+            cueRig.aimObjectLine.material.color.setHex(
+              isFoulAim ? 0xff6b6b : isFreeBallAim ? 0xfde68a : 0xffdc70,
+            );
 
             if (showSplitLines) {
               const effectiveGuideVis = cutAnglePeekActive ? Math.max(guideVis, 0.85) : guideVis;
@@ -8954,8 +10247,25 @@
             cueRig.ghostBall.material.color.setHex(0xdfe8ec);
             cueRig.aimRing.material.opacity = 0.6;
             cueRig.aimRing.material.color.setHex(0xfaf7f2);
+            cueRig.aimObjectLine.material.color.setHex(0xffdc70);
             cueRig.aimObjectLine.visible = false;
             cueRig.aimDeflectLine.visible = false;
+          }
+          if (hudNeedsSync) {
+            syncTargetStatusHud();
+          } else {
+            syncDZoneHintBanner();
+          }
+        } else {
+          if (currentAimValidity !== 'none' || currentAimHitBallId !== null || currentTouchingOnIds.length > 0) {
+            currentAimValidity = 'none';
+            currentAimHitBallId = null;
+            currentTouchingOnIds = [];
+            document.body.dataset.aimValidity = 'none';
+            document.body.dataset.touchingBall = '';
+            syncTargetStatusHud();
+          } else {
+            syncDZoneHintBanner();
           }
         }
       }
@@ -8963,11 +10273,15 @@
       function setPlayPhase(nextPhase) {
         playPhase = nextPhase;
         document.body.dataset.playPhase = nextPhase;
+        syncDZoneHintBanner();
       }
 
       function updatePullBarUI(ratio) {
         const pct = Math.round(ratio * 100);
-        powerReadoutEl.textContent = `${pct}%`;
+        const isCancelZone = playPhase === 'pulling' && ratio < PULL_CANCEL_THRESHOLD;
+        powerReadoutEl.textContent = isCancelZone ? 'ยกเลิก' : `${pct}%`;
+        shotControlWrapEl?.classList.toggle('is-cancel', isCancelZone);
+        document.body.dataset.pullCancel = isCancelZone ? 'true' : 'false';
         cuePullTrackEl.setAttribute('aria-valuenow', String(pct));
         cuePullFillEl.style.transform = `scaleY(${ratio.toFixed(4)})`;
         const thumbH = (cuePullThumbEl.offsetHeight || 80) + 4;
@@ -8988,7 +10302,7 @@
         } else if (playPhase === 'rolling' || playPhase === 'shooting') {
           shotHintEl.textContent = 'กำลังกลิ้ง...';
         } else if (playPhase === 'pulling') {
-          shotHintEl.textContent = ratio < 0.05 ? 'ยกเลิก (<5%)' : 'ปล่อยเพื่อแทง';
+          shotHintEl.textContent = isCancelZone ? 'ปล่อยเพื่อยกเลิก' : 'ปล่อยเพื่อแทง';
         } else if (cueBallInHand) {
           shotHintEl.textContent = 'วางลูกขาวได้';
         } else {
@@ -9007,6 +10321,8 @@
           const targetBall = simBalls.find((b) => b.id === postShotCam.targetBallId) ?? null;
           pose = computePocketCameraPose(postShotCam.targetPocketId, targetBall, aspect);
         } else if (playPhase === 'rolling' && postShotCam.mode === 'OVERHEAD') {
+          pose = computeOverheadCameraPose(aspect, FOV_DEG);
+        } else if (overheadGlanceActive && (playPhase === 'aiming' || playPhase === 'pulling')) {
           pose = computeOverheadCameraPose(aspect, FOV_DEG);
         } else if (cutAnglePeekActive && playPhase === 'aiming') {
           const preview = computeAimPreview(cueBallState, simBalls, aimAngle, TABLE.ballRadius);
@@ -9033,6 +10349,7 @@
         document.body.dataset.playPitch = playPitch.toFixed(3);
         document.body.dataset.playZoom = playZoom.toFixed(3);
         document.body.dataset.cutPeek = cutAnglePeekActive ? 'true' : 'false';
+        syncOverheadGlanceUI();
         document.body.dataset.playCamera = postShotCam.mode;
         desiredCamPos.set(pose.position.x, pose.position.y, pose.position.z);
         desiredTarget.set(pose.target.x, pose.target.y, pose.target.z);
@@ -9158,6 +10475,7 @@
 
       function applyAuthoritativeSnapshot(snapshot) {
         if (!snapshot || typeof snapshot !== 'object') return;
+        setAwaitingStateSync(false);
         if (Array.isArray(snapshot.balls)) {
           for (const sb of snapshot.balls) {
             const target = simBalls.find((b) => b.id === sb.id);
@@ -9170,9 +10488,13 @@
               target.pocketedId = sb.pocketedId ?? null;
               target.pocketStage = sb.pocketStage ?? (sb.pocketedId ? 'rest' : 'on_table');
               if (sb.pocketSlot !== undefined) target.pocketSlot = sb.pocketSlot;
+              else delete target.pocketSlot;
               if (sb.pocketEntryX !== undefined) target.pocketEntryX = sb.pocketEntryX;
+              else delete target.pocketEntryX;
               if (sb.pocketEntryZ !== undefined) target.pocketEntryZ = sb.pocketEntryZ;
+              else delete target.pocketEntryZ;
               if (sb.pocketEntrySpeed !== undefined) target.pocketEntrySpeed = sb.pocketEntrySpeed;
+              else delete target.pocketEntrySpeed;
             }
           }
           syncAllBallVisuals();
@@ -9197,11 +10519,41 @@
         resetShooterStreamState('');
         physicsAccumulator = 0;
         lastPhysicsAnyMoving = false;
+        lastClockTickMs = performance.now();
+        overheadGlanceActive = false;
+        syncOverheadGlanceUI();
+        postShotCam = createInitialPostShotCameraState();
+        document.body.dataset.playCamera = postShotCam.mode;
         setPlayPhase('aiming');
+        const snapEv = matchState.frame?.lastEvent;
+        if (snapEv?.type === 'foul') {
+          const fKey = `${matchState.currentFrameNumber}:${matchState.players.map((p) => p.score).join(',')}:${snapEv.reason || ''}`;
+          if (fKey !== lastPlayedFoulKey) {
+            lastPlayedFoulKey = fKey;
+            snookerAudio.playFoulAlert();
+          }
+        }
         updateScoreUI();
         updatePullBarUI(0);
         updateCueRigVisual(0);
+        updateConcedeButtonState();
         syncPlayCameraTarget(false);
+
+        if (matchState.frame.phase === 'frame_over') {
+          openFrameSummaryModal();
+        } else {
+          closeFrameSummaryModal();
+          const pendingDec = matchState.pendingFoulDecision;
+          const deciderSeat = pendingDec ? matchState.players[pendingDec.deciderIndex] : null;
+          const isLocalDecider =
+            !onlineSession || pendingDec?.deciderIndex === onlineSession.mySlotIndex;
+          if (pendingDec && deciderSeat?.role === 'human' && isLocalDecider) {
+            openFoulOptionModal();
+          } else {
+            closeFoulOptionModal();
+            scheduleBotTurnIfNeeded();
+          }
+        }
         requestRender();
       }
 
@@ -9222,12 +10574,28 @@
               showRuleToast('เจ้าของห้องปิดห้องแล้ว', 2600);
               return;
             }
+            const prevPlayers = onlineSession?.players ?? [];
+            const wasPlaying = appScreenState === 'playing';
             applyOnlineRoomToLobbyState(room, players);
             renderWaitingRoomUI();
             if (titleView === 'waiting-room' && titleSubviewHeadingEl) {
               titleSubviewHeadingEl.textContent = `ห้องรอผู้เล่น (${roomLobbyState.maxPlayers} คน · Bo${roomLobbyState.bestOf})`;
             }
-            if (room.status === 'playing' && appScreenState === 'title') {
+            if (wasPlaying) {
+              const leftPlayer = prevPlayers.find(
+                (prev) =>
+                  prev.slot_index !== onlineSession?.mySlotIndex &&
+                  !players.some((cur) => cur.slot_index === prev.slot_index),
+              );
+              if (leftPlayer) {
+                const winnerIdx = matchState.matchWinnerIndex ?? matchState.frameWinnerIndex;
+                if (frameSummaryOpen && leftPlayer.slot_index === winnerIdx && fsWaitingNoteEl) {
+                  fsWaitingNoteEl.hidden = false;
+                  fsWaitingNoteEl.textContent = `ผู้ชนะ (${leftPlayer.player_name}) ออกจากห้องแล้ว — กด 'ออกจากห้อง (กลับหน้าเมนู)' เพื่อออก`;
+                }
+                showRuleToast(`ผู้เล่น ${leftPlayer.player_name} ออกจากห้องแล้ว`, 3000);
+              }
+            } else if (room.status === 'playing' && appScreenState === 'title') {
               syncMatchConfigFromOnlineRoom();
               enterPlayingState('play');
             }
@@ -9242,22 +10610,44 @@
               return;
             }
             if (event.type === 'aim_update') {
-              if (appScreenState !== 'playing' || playPhase !== 'aiming') return;
+              if (
+                appScreenState !== 'playing' ||
+                playPhase !== 'aiming' ||
+                event.slotIndex === onlineSession.mySlotIndex
+              ) {
+                return;
+              }
               remoteTargetAimAngle = event.aimAngle;
               cueSpin.x = event.cueSpinX;
               cueSpin.y = event.cueSpinY;
               updateSpinUI();
               requestRender();
             } else if (event.type === 'd_zone_place') {
-              if (appScreenState !== 'playing' || !cueBallState) return;
+              if (
+                appScreenState !== 'playing' ||
+                !cueBallState ||
+                event.slotIndex === onlineSession.mySlotIndex
+              ) {
+                return;
+              }
               cueBallState.x = event.x;
               cueBallState.z = event.z;
               syncAllBallVisuals();
               updateCueRigVisual(0);
-              syncPlayCameraTarget(false);
+              syncPlayCameraTarget(true);
               requestRender();
             } else if (event.type === 'shot_fire') {
-              if (appScreenState !== 'playing' || playPhase === 'rolling' || playPhase === 'shooting') return;
+              if (appScreenState !== 'playing') return;
+              if (event.slotIndex === onlineSession.mySlotIndex) return;
+              const nextShotId = event.shotId || `remote_${Date.now()}`;
+              if (nextShotId === shotRoleShotId || olderShotIds.has(nextShotId)) return;
+              if (shotRole === 'shooter' && (playPhase === 'rolling' || playPhase === 'shooting')) return;
+              // If spectator was finishing previous post-shot camera return or frame summary, snap cleanly into the new incoming shot
+              setAwaitingStateSync(false);
+              closeFrameSummaryModal();
+              closeFoulOptionModal();
+              postShotCam = createInitialPostShotCameraState();
+              document.body.dataset.playCamera = postShotCam.mode;
               remoteTargetAimAngle = null;
               pendingStateSync = null;
               aimAngle = event.aimAngle;
@@ -9270,7 +10660,6 @@
               syncAllBallVisuals();
               updateSpinUI();
               lastShotInitiatorSlot = event.slotIndex;
-              const nextShotId = event.shotId || `remote_${Date.now()}`;
               beginShotTracking(nextShotId);
               shotRole = 'spectator';
               shotRoleShotId = nextShotId;
@@ -9290,14 +10679,23 @@
             } else if (event.type === 'balls_tick') {
               if (appScreenState !== 'playing') return;
               if (shotRole === 'shooter') return;
+              if (olderShotIds.has(event.shotId)) return;
               if (shotRole !== 'spectator' && !isRemoteTurnBlocked()) return;
               if (!spectatorShotBuffer) {
-                // Late joiner or missed shot_fire: lock as spectator for this shotId
+                // Late joiner or missed shot_fire: lock as spectator and immediately enter rolling interpolation mode
+                setAwaitingStateSync(false);
+                closeFrameSummaryModal();
+                closeFoulOptionModal();
                 beginShotTracking(event.shotId);
                 shotRole = 'spectator';
                 shotRoleShotId = event.shotId;
                 spectatorFallbackPhysics = false;
-                spectatorShotBuffer = createSpectatorShotBuffer(event.shotId, performance.now());
+                spectatorRollingEnteredMs = performance.now();
+                spectatorShotBuffer = createSpectatorShotBuffer(event.shotId, spectatorRollingEnteredMs);
+                lastPhysicsAnyMoving = true;
+                setPlayPhase('rolling');
+                postShotCam = onShotFiredCameraState(simBalls);
+                syncPlayCameraTarget(true);
               } else if (spectatorShotBuffer.shotId !== event.shotId) {
                 if (mpDebugStats.enabled) mpDebugStats.ticksDropped += 1;
                 return;
@@ -9360,8 +10758,15 @@
               requestRender();
             } else if (event.type === 'next_frame') {
               if (appScreenState !== 'playing') return;
+              setAwaitingStateSync(false);
               closeFrameSummaryModal();
-              resetPlayFrame({ advanceFrame: true });
+              resetPlayFrame({
+                resetMatch: Boolean(event.resetMatch),
+                advanceFrame: !event.resetMatch,
+              });
+              if (event.snapshot) {
+                applyAuthoritativeSnapshot(event.snapshot);
+              }
             }
           },
         });
@@ -9502,7 +10907,11 @@
       }
 
       function syncBestOfButtonsUI() {
-        const bestOf = normalizeBestOfFrames(localMatchConfig.bestOf);
+        const activeBestOfSource =
+          onlineSession && onlineMatchConfig && appScreenState === 'playing'
+            ? onlineMatchConfig
+            : localMatchConfig;
+        const bestOf = normalizeBestOfFrames(activeBestOfSource.bestOf);
         document.body.dataset.bestOf = String(bestOf);
         for (const btn of document.querySelectorAll('[data-best-of]')) {
           const val = Number(btn.getAttribute('data-best-of'));
@@ -9514,6 +10923,7 @@
       }
 
       function setBestOfFrames(nextBestOf) {
+        if (onlineSession && appScreenState === 'playing') return;
         const bestOf = normalizeBestOfFrames(nextBestOf);
         localMatchConfig.bestOf = bestOf;
         saveLocalMatchConfig();
@@ -9581,13 +10991,19 @@
         document.body.dataset.clothTheme = clothId;
         document.body.dataset.cueStyle = cueId;
         for (const btn of document.querySelectorAll('[data-cloth-theme]')) {
-          const active = btn.getAttribute('data-cloth-theme') === clothId;
+          const itemTheme = btn.getAttribute('data-cloth-theme');
+          const active = itemTheme === clothId;
+          const unlocked = itemTheme ? isItemUnlocked(playerWallet, getClothItemId(itemTheme)) : true;
           btn.classList.toggle('is-active', active);
+          btn.classList.toggle('is-locked', !unlocked);
           btn.setAttribute('aria-pressed', String(active));
         }
         for (const btn of document.querySelectorAll('[data-cue-style]')) {
-          const active = btn.getAttribute('data-cue-style') === cueId;
+          const itemCue = btn.getAttribute('data-cue-style');
+          const active = itemCue === cueId;
+          const unlocked = itemCue ? isItemUnlocked(playerWallet, getCueItemId(itemCue)) : true;
           btn.classList.toggle('is-active', active);
+          btn.classList.toggle('is-locked', !unlocked);
           btn.setAttribute('aria-pressed', String(active));
         }
       }
@@ -9890,6 +11306,60 @@
           });
           saveCareerStats();
           syncTitleStatsSummary();
+
+          const primarySeat = matchState.players[0];
+          const oppSeat = matchState.players[1] ?? null;
+          const myWinner =
+            matchState.matchWinnerIndex !== null
+              ? matchState.matchWinnerIndex === 0
+              : (matchState.frameWinnerIndex ?? 0) === 0;
+          const earnedCoins = computeMatchCoinReward({
+            result: matchState.players.length === 1 ? 'win' : myWinner ? 'win' : 'loss',
+            highBreak: Math.max(primarySeat?.highBreak ?? 0, primarySeat?.matchHighBreak ?? 0),
+            framesWon: myWinner ? 1 : 0,
+            mode: onlineSession ? 'online' : isVsAiMatch ? 'ai' : 'local',
+          });
+          playerWallet = {
+            ...playerWallet,
+            coins: playerWallet.coins + earnedCoins,
+          };
+          saveLocalWallet(playerWallet, authSessionUser?.playerId ?? null);
+
+          const isMatchComplete =
+            matchState.matchWinnerIndex !== null || matchState.players.length === 1;
+          if (isMatchComplete) {
+            const historyItem = {
+              id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              mode: onlineSession ? 'online' : isVsAiMatch ? 'ai' : 'local',
+              opponentName:
+                matchState.players.length === 1
+                  ? 'Solo Frame'
+                  : oppSeat?.role === 'bot'
+                    ? `${oppSeat.name} (AI)`
+                    : oppSeat?.name || 'คู่แข่ง',
+              result: matchState.players.length === 1 ? 'win' : myWinner ? 'win' : 'loss',
+              playerScore: primarySeat?.score ?? 0,
+              opponentScore: oppSeat?.score ?? 0,
+              highBreak: Math.max(primarySeat?.highBreak ?? 0, primarySeat?.matchHighBreak ?? 0),
+              framesSummary:
+                matchState.players.length >= 2
+                  ? `${primarySeat?.framesWon ?? 0}-${oppSeat?.framesWon ?? 0}`
+                  : `F${matchState.currentFrameNumber}`,
+              coinsEarned: earnedCoins,
+              playedAt: new Date().toISOString(),
+            };
+            void recordCloudMatchHistory(authSessionUser?.playerId ?? null, historyItem).then(
+              (res) => {
+                matchHistoryRecords = res.history;
+                cloudSyncStatus = res.status;
+                if (accountLockerModalOpen) renderAccountLockerModal();
+              },
+            );
+          }
+
+          void pushActiveAccountToSupabase();
+          syncAccountSummaryUI();
+          showRuleToast(`+${earnedCoins} เหรียญสะสมเข้าคลัง`, 'pot', 2200);
         }
 
         frameSummaryOpen = true;
@@ -9926,6 +11396,11 @@
         if (fsReasonEl) {
           if (matchState.frameEndReason === 'conceded') {
             fsReasonEl.textContent = 'อีกฝ่ายขอยอมแพ้เฟรม (แต้มตามเกินลูกบนโต๊ะ)';
+          } else if (matchState.frameEndReason === 'respotted_black') {
+            fsReasonEl.textContent =
+              matchState.players.length === 1
+                ? `ชนะด้วยการชิงดำ · แข่ง ${matchState.currentFrameNumber}/${matchState.bestOf} เฟรม`
+                : `ชนะด้วยการชิงดำ (Re-spotted Black) · ต้องการชนะ ${matchState.winsRequired} เฟรม`;
           } else if (matchState.players.length === 1) {
             fsReasonEl.textContent = `เคลียร์ลูกครบโต๊ะ · แข่ง ${matchState.currentFrameNumber}/${matchState.bestOf} เฟรม`;
           } else {
@@ -9994,8 +11469,25 @@
           }
         }
 
+        const advUi = resolveFrameAdvanceUiState({
+          isOnline: Boolean(onlineSession),
+          mySlotIndex: onlineSession?.mySlotIndex ?? 0,
+          winnerIndex: winnerIdx,
+          isMatchDone,
+          winnerName: winnerSeat?.name ?? 'ผู้ชนะ',
+        });
+
         if (fsNextActionBtnEl) {
-          fsNextActionBtnEl.textContent = isMatchDone ? 'แข่งแมตช์ใหม่อีกครั้ง' : 'เล่นเฟรมถัดไป';
+          fsNextActionBtnEl.textContent = advUi.buttonText;
+          fsNextActionBtnEl.hidden = !advUi.canAdvance;
+          fsNextActionBtnEl.disabled = !advUi.canAdvance;
+        }
+        if (fsWaitingNoteEl) {
+          fsWaitingNoteEl.hidden = !advUi.waitingMessage;
+          fsWaitingNoteEl.textContent = advUi.waitingMessage ?? '';
+        }
+        if (fsMenuBtnEl) {
+          fsMenuBtnEl.textContent = onlineSession ? 'ออกจากห้อง (กลับหน้าเมนู)' : 'กลับหน้าเมนู';
         }
 
         if (frameSummaryBackdropEl) frameSummaryBackdropEl.hidden = false;
@@ -10008,6 +11500,7 @@
       }
 
       function handleConcedeFrame() {
+        if (isRemoteTurnBlocked()) return;
         const remainingPoints = computeRemainingPointsOnTable(matchState.frame, simBalls);
         const check = canActivePlayerConcede(matchState, remainingPoints);
         if (!check.allowed) return;
@@ -10030,9 +11523,16 @@
         updatePullBarUI(0);
         updateCueRigVisual(0);
         openFrameSummaryModal();
+        if (onlineSession) {
+          broadcastOnlineEvent({
+            type: 'state_sync',
+            snapshot: buildAuthoritativeSnapshot(),
+          });
+        }
       }
 
       function setAiDifficulty(nextDiff) {
+        if (onlineSession && appScreenState === 'playing') return;
         const diff = normalizeAiDifficulty(nextDiff);
         localMatchConfig.aiDifficulty = diff;
         saveLocalMatchConfig();
@@ -10075,6 +11575,7 @@
           frameSummaryOpen ||
           foulOptionOpen ||
           statsModalOpen ||
+          accountLockerModalOpen ||
           !cueBallState ||
           cueBallState.pocketedId
         ) {
@@ -10095,7 +11596,8 @@
             spinOverlayOpen ||
             frameSummaryOpen ||
             foulOptionOpen ||
-            statsModalOpen
+            statsModalOpen ||
+            accountLockerModalOpen
           ) {
             return;
           }
@@ -10239,10 +11741,15 @@
         }
         frameHasStarted = false;
         frameStatsRecorded = false;
+        overheadGlanceActive = false;
+        lastClockWarnSec = -1;
+        lastPlayedFoulKey = '';
+        syncOverheadGlanceUI();
         lastClockTickMs = performance.now();
         shotTelemetry = {
           active: false,
           firstContactBallId: null,
+          touchingOnBallIds: [],
           pocketedIds: [],
           cueScratched: false,
           shooterIndex: matchState.activePlayerIndex,
@@ -10279,10 +11786,11 @@
       }
 
       function startLocalPlayMode() {
+        const targetConfig = onlineSession && onlineMatchConfig ? onlineMatchConfig : localMatchConfig;
         const switchingSubMode = playSubMode !== 'local';
-        const seatChanged = matchState.players.length !== localMatchConfig.seatCount;
+        const seatChanged = matchState.players.length !== targetConfig.seatCount;
         playSubMode = 'local';
-        matchConfig = localMatchConfig;
+        matchConfig = targetConfig;
         saveAiSubState();
         if (switchingSubMode || seatChanged || onlineSession) {
           appMode = 'play';
@@ -10404,6 +11912,8 @@
         closeFrameSummaryModal();
         closeFoulOptionModal();
         closeStatsModal();
+        closeGuideModal();
+        closeAccountLockerModal();
         hideRuleToast();
         heldKeys.clear();
         if (document.activeElement instanceof HTMLElement) {
@@ -10414,6 +11924,8 @@
         setTitleView('home');
         void cleanupOnlineSession();
         inGameFreeView = false;
+        overheadGlanceActive = false;
+        syncOverheadGlanceUI();
         cutAnglePeekActive = false;
         cutPeekOvershootPx = 0;
         if (cutPeekHoldTimer !== null) {
@@ -10453,6 +11965,8 @@
         const next = Boolean(nextFreeView);
         if (inGameFreeView === next) return;
         inGameFreeView = next;
+        overheadGlanceActive = false;
+        syncOverheadGlanceUI();
         cutAnglePeekActive = false;
         cutPeekOvershootPx = 0;
         if (cutPeekHoldTimer !== null) {
@@ -10515,10 +12029,14 @@
           scheduleBotTurnIfNeeded();
           requestRender();
         } else {
+          overheadGlanceActive = false;
+          syncOverheadGlanceUI();
           fineAimPinned = false;
           shiftHeld = false;
           closeSpinOverlay();
           closePlayerPopover();
+          closeGuideModal();
+          closeAccountLockerModal();
           hideRuleToast();
           syncFineAimUI();
           updateScoreUI();
@@ -10818,10 +12336,11 @@
             let pitchDir = 0;
             if (heldKeys.has('ArrowUp')) pitchDir += 1;
             if (heldKeys.has('ArrowDown')) pitchDir -= 1;
-            if (rot !== 0 || pitchDir !== 0) {
+            if ((rot !== 0 || pitchDir !== 0) && !isRemoteTurnBlocked() && !isBotTurnActive()) {
               const fine = isFineAimActive();
               if (rot !== 0) {
                 aimAngle += computeArrowAimStep(rot > 0 ? 1 : -1, fine, dt);
+                emitOnlineAimUpdate();
               }
               if (pitchDir !== 0) {
                 playZoom = clampPlayZoom(playZoom + pitchDir * ((fineAimPinned || shiftHeld) ? 0.6 : 1.1) * dt);
@@ -10842,6 +12361,19 @@
             updateCueRigVisual(curOffset);
 
             if (progress >= 1) {
+              overheadGlanceActive = false;
+              syncOverheadGlanceUI();
+              const preShotTouching =
+                appMode === 'play' && !potDemoActive && !isSpectatorRollingMode()
+                  ? detectTouchingBalls(
+                      cueBallState,
+                      simBalls,
+                      matchState.frame.target,
+                      matchState.frame.phase,
+                      Boolean(matchState.frame.freeBallActive),
+                      TABLE.ballRadius,
+                    )
+                  : { touchingOnIds: [] };
               if (appMode === 'play' && !potDemoActive && !isSpectatorRollingMode()) {
                 capturePreShotSnapshot();
               }
@@ -10870,6 +12402,7 @@
                 shotTelemetry = {
                   active: true,
                   firstContactBallId: null,
+                  touchingOnBallIds: preShotTouching.touchingOnIds,
                   pocketedIds: [],
                   cueScratched: false,
                   shooterIndex: matchState.activePlayerIndex,
@@ -11124,6 +12657,7 @@
               }
               // Evaluate official snooker rules, match turn, and respot any colour balls BEFORE D-Zone cue respot
               let shotEvType = null;
+              let enteredRespottedBlackNow = false;
               if (appMode === 'play' && !potDemoActive && shotTelemetry.active) {
                 const shooterRole = shotTelemetry.shooterRole;
                 const shooterName = shotTelemetry.shooterName;
@@ -11131,6 +12665,7 @@
                 const preBreak = shotTelemetry.preShotBreak;
                 const matchRes = applyShotToMatchState(matchState, shotTelemetry, simBalls);
                 shotTelemetry.active = false;
+                enteredRespottedBlackNow = Boolean(matchRes.enteredRespottedBlack);
                 let respotted = [];
                 if (matchRes.coloursToRespot.length > 0) {
                   respotted = respotColourBallsInOrder(
@@ -11179,11 +12714,26 @@
                 }
 
                 lastClockTickMs = performance.now();
+                lastClockWarnSec = -1;
                 updateScoreUI();
 
                 const activeSeat = matchState.players[matchState.activePlayerIndex];
-                if (ev) {
+                if (enteredRespottedBlackNow) {
+                  if (ev?.type === 'foul') {
+                    const fKey = `${matchState.currentFrameNumber}:${matchState.players.map((p) => p.score).join(',')}:${ev.reason || ''}`;
+                    lastPlayedFoulKey = fKey;
+                    snookerAudio.playFoulAlert();
+                  }
+                  showRuleToast(
+                    `คะแนนเท่ากัน! ชิงดำ (Re-spotted Black) · วางลูกขาวในวง D · ตา ${activeSeat?.name ?? ''}`,
+                    'respot',
+                    4400,
+                  );
+                } else if (ev) {
                   if (ev.type === 'foul') {
+                    const fKey = `${matchState.currentFrameNumber}:${matchState.players.map((p) => p.score).join(',')}:${ev.reason || ''}`;
+                    lastPlayedFoulKey = fKey;
+                    snookerAudio.playFoulAlert();
                     const respotNote =
                       respotted.length > 0
                         ? ` · วาง${respotted.map((r) => getSnookerBallThaiLabel(r.ballId)).join(', ')}กลับจุด`
@@ -11232,8 +12782,8 @@
                 }
               }
 
-              // Respot cue ball inside D-Zone if it scratched into a pocket (after colour respot)
-              if (cueBallState && cueBallState.pocketedId) {
+              // Respot cue ball inside D-Zone if it scratched OR if frame just entered Re-spotted Black tie-breaker
+              if (cueBallState && (cueBallState.pocketedId || enteredRespottedBlackNow)) {
                 const spot = clampCueBallInDZone(0.45, 6.52, simBalls, TABLE.ballRadius);
                 cueBallState.x = spot.x;
                 cueBallState.y = TABLE.ballRadius;
@@ -11254,7 +12804,12 @@
                 delete cueBallState.pocketEntryX;
                 delete cueBallState.pocketEntryZ;
                 delete cueBallState.pocketEntrySpeed;
+                const cueMesh = ballMeshes.get('cue');
+                if (cueMesh) cueMesh.quaternion.identity();
                 cueBallInHand = true;
+                if (enteredRespottedBlackNow) {
+                  aimAngle = Math.PI;
+                }
                 syncAllBallVisuals();
               }
 
@@ -11286,6 +12841,10 @@
                   }
                   shotRole = null;
                   shotRoleShotId = '';
+                  if (onlineSession && wasSpectatorShot) {
+                    // Hold turn-input lock briefly until shooter's authoritative state_sync arrives
+                    setAwaitingStateSync(true);
+                  }
                   setPlayPhase('aiming');
                   updatePullBarUI(0);
                   updateCueRigVisual(0);
@@ -11298,25 +12857,7 @@
                   if (onlineSession && !wasSpectatorShot && lastShotInitiatorSlot === onlineSession.mySlotIndex) {
                     lastShotInitiatorSlot = null;
                     const syncShotId = activeShotId;
-                    const frozenSnapshot = {
-                      balls: simBalls.map((b) => {
-                        const snapBall = {
-                          id: b.id,
-                          x: b.x,
-                          y: b.y,
-                          z: b.z,
-                          pocketedId: b.pocketedId ?? null,
-                          pocketStage: b.pocketStage ?? (b.pocketedId ? 'rest' : 'on_table'),
-                        };
-                        if (b.pocketSlot !== undefined) snapBall.pocketSlot = b.pocketSlot;
-                        if (b.pocketEntryX !== undefined) snapBall.pocketEntryX = b.pocketEntryX;
-                        if (b.pocketEntryZ !== undefined) snapBall.pocketEntryZ = b.pocketEntryZ;
-                        if (b.pocketEntrySpeed !== undefined) snapBall.pocketEntrySpeed = b.pocketEntrySpeed;
-                        return snapBall;
-                      }),
-                      matchState: structuredClone(matchState),
-                      cueBallInHand,
-                    };
+                    const frozenSnapshot = buildAuthoritativeSnapshot();
                     const finalRepeatsSpanMs =
                       (SHOOTER_STREAM_CONFIG.finalRepeatCount - 1) *
                       SHOOTER_STREAM_CONFIG.finalRepeatGapMs;
@@ -11409,12 +12950,12 @@
       }
 
       controls.addEventListener('start', () => {
-        if (appMode !== 'view') return;
+        if (appMode !== 'view' && !inGameFreeView) return;
         userHasOrbited = true;
         transitionActive = false;
       });
       controls.addEventListener('change', () => {
-        if (appMode !== 'view') return;
+        if (appMode !== 'view' && !inGameFreeView) return;
         requestRender();
       });
 
@@ -11652,14 +13193,44 @@
       for (const btn of document.querySelectorAll('[data-cloth-theme]')) {
         btn.addEventListener('click', () => {
           snookerAudio.unlock();
-          applyTableAppearance({ clothTheme: btn.getAttribute('data-cloth-theme') });
+          const themeId = btn.getAttribute('data-cloth-theme');
+          if (!themeId) return;
+          const itemId = getClothItemId(themeId);
+          if (!isItemUnlocked(playerWallet, itemId)) {
+            openAccountLockerModal('locker');
+            showRuleToast('ปลดล็อกสีผ้าสักหลาดในคลังด้วยเหรียญก่อนใช้งาน', 'respot', 2400);
+            return;
+          }
+          const eq = equipLockerItem(playerWallet, itemId);
+          if (eq.ok) {
+            playerWallet = eq.wallet;
+            saveLocalWallet(playerWallet, authSessionUser?.playerId ?? null);
+            void pushActiveAccountToSupabase();
+          }
+          applyTableAppearance({ clothTheme: themeId });
+          syncAccountSummaryUI();
         });
       }
 
       for (const btn of document.querySelectorAll('[data-cue-style]')) {
         btn.addEventListener('click', () => {
           snookerAudio.unlock();
-          applyTableAppearance({ cueStyle: btn.getAttribute('data-cue-style') });
+          const cueId = btn.getAttribute('data-cue-style');
+          if (!cueId) return;
+          const itemId = getCueItemId(cueId);
+          if (!isItemUnlocked(playerWallet, itemId)) {
+            openAccountLockerModal('locker');
+            showRuleToast('ปลดล็อกไม้คิวในคลังด้วยเหรียญก่อนใช้งาน', 'respot', 2400);
+            return;
+          }
+          const eq = equipLockerItem(playerWallet, itemId);
+          if (eq.ok) {
+            playerWallet = eq.wallet;
+            saveLocalWallet(playerWallet, authSessionUser?.playerId ?? null);
+            void pushActiveAccountToSupabase();
+          }
+          applyTableAppearance({ cueStyle: cueId });
+          syncAccountSummaryUI();
         });
       }
 
@@ -11677,6 +13248,7 @@
       statsResetConfirmBtnEl?.addEventListener('click', () => {
         careerStats = createEmptyCareerStats();
         saveCareerStats();
+        void pushActiveAccountToSupabase();
         statsResetArmed = false;
         syncTitleStatsSummary();
         renderStatsModal();
@@ -11692,7 +13264,680 @@
       });
 
       const topLeftMenuDropdownEl = document.getElementById('topLeftMenuDropdown');
+      const menuGuideBtnEl = document.getElementById('menuGuideBtn');
+      const menuLockerBtnEl = document.getElementById('menuLockerBtn');
       const menuLeaveBtnEl = document.getElementById('menuLeaveBtn');
+      const guideBackdropEl = document.getElementById('guideBackdrop');
+      const guideModalEl = document.getElementById('guideModal');
+      const guideCloseBtnEl = document.getElementById('guideCloseBtn');
+      const guideDoneBtnEl = document.getElementById('guideDoneBtn');
+      const guideTabsEl = document.getElementById('guideTabs');
+      const guidePanelControlsEl = document.getElementById('guidePanelControls');
+      const guidePanelRulesEl = document.getElementById('guidePanelRules');
+
+      const titleAccountNameEl = document.getElementById('titleAccountName');
+      const titleAccountSubEl = document.getElementById('titleAccountSub');
+      const titleGoogleSignInBtnEl = document.getElementById('titleGoogleSignInBtn');
+      const titleAccountManageBtnEl = document.getElementById('titleAccountManageBtn');
+      const titleLockerBtnEl = document.getElementById('titleLockerBtn');
+      const titleLockerMetaEl = document.getElementById('titleLockerMeta');
+
+      const accountLockerBackdropEl = document.getElementById('accountLockerBackdrop');
+      const accountLockerModalEl = document.getElementById('accountLockerModal');
+      const lockerCloseBtnEl = document.getElementById('lockerCloseBtn');
+      const lockerDoneBtnEl = document.getElementById('lockerDoneBtn');
+      const lockerTabsEl = document.getElementById('lockerTabs');
+      const lockerPanelLockerEl = document.getElementById('lockerPanelLocker');
+      const lockerPanelHistoryEl = document.getElementById('lockerPanelHistory');
+      const lockerPanelAccountEl = document.getElementById('lockerPanelAccount');
+      const lockerCoinsValueEl = document.getElementById('lockerCoinsValue');
+      const lockerClothGridEl = document.getElementById('lockerClothGrid');
+      const lockerCueGridEl = document.getElementById('lockerCueGrid');
+      const historyAccountSummaryEl = document.getElementById('historyAccountSummary');
+      const historyCountTextEl = document.getElementById('historyCountText');
+      const historyListEl = document.getElementById('historyList');
+      const accountProfileNameEl = document.getElementById('accountProfileName');
+      const accountProfileSubEl = document.getElementById('accountProfileSub');
+      const modalGoogleSignInBtnEl = document.getElementById('modalGoogleSignInBtn');
+      const accountSignOutBtnEl = document.getElementById('accountSignOutBtn');
+      const accountIdRowEl = document.getElementById('accountIdRow');
+      const accountPlayerIdCodeEl = document.getElementById('accountPlayerIdCode');
+      const sheetOpenLinkEl = document.getElementById('sheetOpenLink');
+      const sheetIdInputEl = document.getElementById('sheetIdInput');
+      const sheetLinkSyncBtnEl = document.getElementById('sheetLinkSyncBtn');
+      const sheetCreateBtnEl = document.getElementById('sheetCreateBtn');
+      const sheetConfirmBarEl = document.getElementById('sheetConfirmBar');
+      const sheetConfirmTextEl = document.getElementById('sheetConfirmText');
+      const sheetConfirmCancelBtnEl = document.getElementById('sheetConfirmCancelBtn');
+      const sheetConfirmProceedBtnEl = document.getElementById('sheetConfirmProceedBtn');
+      const sheetStatusNoteEl = document.getElementById('sheetStatusNote');
+      const sheetPreviewWrapEl = document.getElementById('sheetPreviewWrap');
+      const sheetRegistryTbodyEl = document.getElementById('sheetRegistryTbody');
+      const supabaseSyncNowBtnEl = document.getElementById('supabaseSyncNowBtn');
+      const supabaseCopySqlBtnEl = document.getElementById('supabaseCopySqlBtn');
+      const supabaseStatusNoteEl = document.getElementById('supabaseStatusNote');
+
+      async function pushActiveAccountToSupabase() {
+        if (!authSessionUser) return;
+        const primaryProfile = localMatchConfig.profiles[0] ?? { avatarId: 'classic' };
+        cloudSyncStatus = await pushCloudAccountState({
+          playerId: authSessionUser.playerId,
+          authUid: authSessionUser.uid,
+          displayName: authSessionUser.displayName,
+          email: authSessionUser.email,
+          avatarId: primaryProfile.avatarId || 'classic',
+          wallet: playerWallet,
+          careerStats,
+          updatedAt: new Date().toISOString(),
+        });
+        if (accountLockerModalOpen) {
+          renderAccountLockerModal();
+        }
+      }
+
+      function syncAccountSummaryUI() {
+        const coinsText = `${playerWallet.coins.toLocaleString('en-US')} เหรียญ`;
+        if (titleLockerMetaEl) titleLockerMetaEl.textContent = coinsText;
+        document.body.dataset.coins = String(playerWallet.coins);
+        document.body.dataset.authState = authSessionUser ? 'signed_in' : 'guest';
+        document.body.dataset.playerId = authSessionUser?.playerId ?? '';
+
+        if (titleAccountNameEl) {
+          titleAccountNameEl.textContent = authSessionUser
+            ? `${authSessionUser.displayName} · ${authSessionUser.playerId}`
+            : 'ผู้เล่นทั่วไป (Guest)';
+        }
+        if (titleAccountSubEl) {
+          if (authSessionUser && linkedSheetConfig) {
+            titleAccountSubEl.textContent = `${coinsText} · Sheet: ${linkedSheetConfig.spreadsheetTitle}`;
+          } else if (authSessionUser) {
+            titleAccountSubEl.textContent = `${coinsText} · ยังไม่ได้เชื่อม Google Sheet`;
+          } else {
+            titleAccountSubEl.textContent = `${coinsText} · ล็อกอินเพื่อซิงก์สถิติ & คลังข้ามเครื่อง`;
+          }
+        }
+        if (titleGoogleSignInBtnEl) {
+          titleGoogleSignInBtnEl.hidden = Boolean(authSessionUser && authSessionUser.hasSheetsToken);
+          titleGoogleSignInBtnEl.disabled = authBusy;
+        }
+        if (titleAccountManageBtnEl) {
+          titleAccountManageBtnEl.hidden = !authSessionUser;
+        }
+      }
+
+      function renderLockerGridInto(containerEl, items) {
+        if (!containerEl) return;
+        containerEl.replaceChildren();
+        for (const item of items) {
+          const card = document.createElement('div');
+          const unlocked = isItemUnlocked(playerWallet, item.id);
+          const equipped =
+            item.category === 'cloth'
+              ? playerWallet.equippedCloth === item.styleId
+              : playerWallet.equippedCue === item.styleId;
+          card.className = `locker-card${equipped ? ' is-equipped' : ''}`;
+
+          const top = document.createElement('div');
+          top.className = 'locker-card-top';
+          const sw = document.createElement('span');
+          sw.className = `locker-swatch${item.category === 'cue' ? ' is-cue' : ''}`;
+          sw.style.background = item.swatchCss;
+          const nameEl = document.createElement('span');
+          nameEl.className = 'locker-card-name';
+          nameEl.textContent = item.name;
+          top.append(sw, nameEl);
+
+          const descEl = document.createElement('div');
+          descEl.className = 'locker-card-desc';
+          descEl.textContent = item.description;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.lockerItemId = item.id;
+          if (equipped) {
+            btn.className = 'locker-card-btn is-equipped';
+            btn.textContent = 'กำลังใช้งาน';
+            btn.disabled = true;
+          } else if (unlocked) {
+            btn.className = 'locker-card-btn is-equip';
+            btn.textContent = 'สวมใส่';
+          } else {
+            const canAfford = playerWallet.coins >= item.price;
+            btn.className = 'locker-card-btn';
+            btn.textContent = `ปลดล็อก · ${item.price} เหรียญ`;
+            btn.disabled = !canAfford;
+            if (!canAfford) {
+              btn.title = 'เหรียญยังไม่พอ เล่นแมตช์เพิ่มเพื่อสะสมเหรียญ';
+            }
+          }
+
+          btn.addEventListener('click', () => {
+            snookerAudio.unlock();
+            if (!unlocked) {
+              const res = unlockLockerItem(playerWallet, item.id);
+              if (!res.ok) {
+                showRuleToast('เหรียญยังไม่พอสำหรับไอเทมนี้', 'foul', 2200);
+                return;
+              }
+              playerWallet = res.wallet;
+              saveLocalWallet(playerWallet, authSessionUser?.playerId ?? null);
+              applyTableAppearance(walletToTableAppearance(playerWallet));
+              void pushActiveAccountToSupabase();
+              syncAccountSummaryUI();
+              renderAccountLockerModal();
+              showRuleToast(`ปลดล็อกและสวมใส่ ${item.name} แล้ว!`, 'pot', 2400);
+            } else {
+              const eq = equipLockerItem(playerWallet, item.id);
+              if (eq.ok) {
+                playerWallet = eq.wallet;
+                saveLocalWallet(playerWallet, authSessionUser?.playerId ?? null);
+                applyTableAppearance(walletToTableAppearance(playerWallet));
+                void pushActiveAccountToSupabase();
+                syncAccountSummaryUI();
+                renderAccountLockerModal();
+              }
+            }
+          });
+
+          card.append(top, descEl, btn);
+          containerEl.appendChild(card);
+        }
+      }
+
+      function renderAccountLockerModal() {
+        syncAccountSummaryUI();
+        if (lockerCoinsValueEl) {
+          lockerCoinsValueEl.textContent = `${playerWallet.coins.toLocaleString('en-US')} เหรียญ`;
+        }
+        renderLockerGridInto(
+          lockerClothGridEl,
+          LOCKER_ITEMS.filter((i) => i.category === 'cloth'),
+        );
+        renderLockerGridInto(
+          lockerCueGridEl,
+          LOCKER_ITEMS.filter((i) => i.category === 'cue'),
+        );
+
+        if (historyAccountSummaryEl) {
+          historyAccountSummaryEl.textContent = authSessionUser
+            ? `${authSessionUser.displayName} (${authSessionUser.playerId})`
+            : 'ผู้เล่นทั่วไป (Guest) · บันทึกลงเครื่อง';
+        }
+        if (historyCountTextEl) {
+          historyCountTextEl.textContent = `${matchHistoryRecords.length} แมตช์`;
+        }
+        if (historyListEl) {
+          historyListEl.replaceChildren();
+          if (matchHistoryRecords.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'account-status-note';
+            empty.textContent = 'ยังไม่มีประวัติการแข่งขัน จบแมตช์หรือแข่งกับ AI เพื่อสะสมประวัติและเหรียญรางวัล';
+            historyListEl.appendChild(empty);
+          } else {
+            for (const rec of matchHistoryRecords) {
+              const row = document.createElement('div');
+              row.className = 'history-row';
+
+              const left = document.createElement('div');
+              left.className = 'history-row-main';
+              const title = document.createElement('span');
+              title.className = 'history-row-title';
+              const modeLabel = rec.mode === 'online' ? 'ออนไลน์' : rec.mode === 'ai' ? 'VS AI' : 'Local';
+              title.textContent = `${modeLabel} · พบ ${rec.opponentName}`;
+              const sub = document.createElement('span');
+              sub.className = 'history-row-sub';
+              const dateStr = rec.playedAt ? new Date(rec.playedAt).toLocaleDateString('th-TH') : '';
+              sub.textContent = `${dateStr} · เฟรม ${rec.framesSummary || '-'} · High Break ${rec.highBreak} · +${rec.coinsEarned} เหรียญ`;
+              left.append(title, sub);
+
+              const right = document.createElement('div');
+              right.className = 'history-row-score';
+              const resLabel = document.createElement('div');
+              resLabel.className =
+                rec.result === 'win' ? 'history-result-win' : 'history-result-loss';
+              resLabel.textContent =
+                rec.result === 'win' ? 'ชนะ' : rec.result === 'draw' ? 'เสมอ' : 'แพ้';
+              const sc = document.createElement('div');
+              sc.className = 'history-row-sub';
+              sc.textContent = `${rec.playerScore} - ${rec.opponentScore}`;
+              right.append(resLabel, sc);
+
+              row.append(left, right);
+              historyListEl.appendChild(row);
+            }
+          }
+        }
+
+        if (accountProfileNameEl) {
+          accountProfileNameEl.textContent = authSessionUser
+            ? authSessionUser.displayName
+            : 'ยังไม่ได้เข้าสู่ระบบ (โหมด Guest)';
+        }
+        if (accountProfileSubEl) {
+          accountProfileSubEl.textContent = authSessionUser
+            ? authSessionUser.hasSheetsToken
+              ? `${authSessionUser.email} · เชื่อมต่อสิทธิ์ Google Sheets พร้อมใช้งาน`
+              : `${authSessionUser.email} · กด Sign in with Google อีกครั้งหากต้องการซิงก์ Sheet`
+            : 'เข้าสู่ระบบด้วย Google เพื่อสร้างรหัสผู้เล่นประจำตัวและซิงก์สถิติ/คลังข้ามเครื่อง';
+        }
+        if (modalGoogleSignInBtnEl) {
+          modalGoogleSignInBtnEl.hidden = Boolean(authSessionUser && authSessionUser.hasSheetsToken);
+          modalGoogleSignInBtnEl.disabled = authBusy;
+        }
+        if (accountSignOutBtnEl) {
+          accountSignOutBtnEl.hidden = !authSessionUser;
+          accountSignOutBtnEl.disabled = authBusy;
+        }
+        if (accountIdRowEl) accountIdRowEl.hidden = !authSessionUser;
+        if (accountPlayerIdCodeEl && authSessionUser) {
+          accountPlayerIdCodeEl.textContent = authSessionUser.playerId;
+        }
+
+        if (sheetIdInputEl && linkedSheetConfig && !sheetIdInputEl.value.trim()) {
+          sheetIdInputEl.value = linkedSheetConfig.spreadsheetId;
+        }
+        if (sheetOpenLinkEl) {
+          const sheetUrl = linkedSheetConfig ? buildSpreadsheetWebUrl(linkedSheetConfig.spreadsheetId) : '';
+          if (sheetUrl && sheetUrl.startsWith('https://docs.google.com/spreadsheets/')) {
+            sheetOpenLinkEl.hidden = false;
+            sheetOpenLinkEl.setAttribute('href', sheetUrl);
+          } else {
+            sheetOpenLinkEl.hidden = true;
+          }
+        }
+        if (sheetLinkSyncBtnEl) sheetLinkSyncBtnEl.disabled = sheetBusy;
+        if (sheetCreateBtnEl) sheetCreateBtnEl.disabled = sheetBusy;
+        if (sheetConfirmBarEl) {
+          sheetConfirmBarEl.hidden = !pendingSheetAction;
+          if (pendingSheetAction && sheetConfirmTextEl) {
+            sheetConfirmTextEl.textContent =
+              pendingSheetAction.kind === 'create'
+                ? 'ยืนยันสร้าง Google Sheet ใหม่ในบัญชี Google ของคุณ และบันทึกรหัสผู้เล่นแถวแรก?'
+                : 'ยืนยันการอ่านและบันทึกรหัสผู้เล่นลงใน Google Sheet ที่ระบุ?';
+          }
+        }
+        if (sheetStatusNoteEl) {
+          sheetStatusNoteEl.className = 'account-status-note';
+          if (sheetBusy) {
+            sheetStatusNoteEl.textContent = 'กำลังติดต่อ Google Sheets...';
+          } else if (linkedSheetConfig) {
+            sheetStatusNoteEl.className = 'account-status-note is-ok';
+            const timeText = linkedSheetConfig.lastSyncedAt
+              ? new Date(linkedSheetConfig.lastSyncedAt).toLocaleTimeString('th-TH')
+              : '-';
+            sheetStatusNoteEl.textContent = `เชื่อมแล้ว: ${linkedSheetConfig.spreadsheetTitle} (แท็บ ${linkedSheetConfig.sheetTabTitle}) · ซิงก์ล่าสุด ${timeText}`;
+          } else {
+            sheetStatusNoteEl.textContent =
+              'ยังไม่ได้เชื่อมต่อ Google Sheet — กดสร้างอัตโนมัติหรือวางลิงก์/รหัส Sheet แล้วกดเชื่อม';
+          }
+        }
+        if (sheetPreviewWrapEl && sheetRegistryTbodyEl) {
+          sheetPreviewWrapEl.hidden = sheetRegistryEntries.length === 0;
+          sheetRegistryTbodyEl.replaceChildren();
+          for (const entry of sheetRegistryEntries.slice(0, 10)) {
+            const tr = document.createElement('tr');
+            const tdId = document.createElement('td');
+            tdId.textContent = entry.playerId;
+            const tdName = document.createElement('td');
+            tdName.textContent = entry.displayName || '-';
+            const tdTime = document.createElement('td');
+            tdTime.textContent = entry.lastLoginAt
+              ? new Date(entry.lastLoginAt).toLocaleDateString('th-TH')
+              : '-';
+            tr.append(tdId, tdName, tdTime);
+            sheetRegistryTbodyEl.appendChild(tr);
+          }
+        }
+
+        if (supabaseStatusNoteEl) {
+          supabaseStatusNoteEl.className = 'account-status-note';
+          if (!authSessionUser) {
+            supabaseStatusNoteEl.textContent =
+              'โหมด Guest: ข้อมูลบันทึกอยู่ในเครื่องนี้ — เข้าสู่ระบบด้วย Google เพื่อซิงก์ขึ้น Supabase';
+          } else if (cloudSyncStatus.schemaMissing) {
+            supabaseStatusNoteEl.className = 'account-status-note is-error';
+            supabaseStatusNoteEl.textContent =
+              'ยังไม่ได้สร้างตาราง snooker_accounts / snooker_match_history ใน Supabase (กด "คัดลอก SQL" ไปรันใน SQL Editor)';
+          } else if (cloudSyncStatus.lastError) {
+            supabaseStatusNoteEl.className = 'account-status-note is-error';
+            supabaseStatusNoteEl.textContent = cloudSyncStatus.lastError;
+          } else if (cloudSyncStatus.supabaseReady) {
+            supabaseStatusNoteEl.className = 'account-status-note is-ok';
+            supabaseStatusNoteEl.textContent = `ซิงก์โปรไฟล์ สถิติ ประวัติ และคลังขึ้น Supabase แล้ว (${authSessionUser.playerId})`;
+          } else {
+            supabaseStatusNoteEl.textContent = 'พร้อมซิงก์ข้อมูลบัญชีขึ้น Supabase';
+          }
+        }
+        if (supabaseCopySqlBtnEl) {
+          supabaseCopySqlBtnEl.hidden = !cloudSyncStatus.schemaMissing;
+        }
+        if (supabaseSyncNowBtnEl) {
+          supabaseSyncNowBtnEl.disabled = !authSessionUser;
+        }
+      }
+
+      function setAccountLockerTab(tabName) {
+        activeLockerTab =
+          tabName === 'history' || tabName === 'account' ? tabName : 'locker';
+        if (lockerTabsEl) {
+          for (const btn of lockerTabsEl.querySelectorAll('[data-locker-tab]')) {
+            const active = btn.getAttribute('data-locker-tab') === activeLockerTab;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+          }
+        }
+        if (lockerPanelLockerEl) lockerPanelLockerEl.hidden = activeLockerTab !== 'locker';
+        if (lockerPanelHistoryEl) lockerPanelHistoryEl.hidden = activeLockerTab !== 'history';
+        if (lockerPanelAccountEl) lockerPanelAccountEl.hidden = activeLockerTab !== 'account';
+      }
+
+      function openAccountLockerModal(tab = activeLockerTab) {
+        setTopLeftMenuOpen(false);
+        endCuePlacementDrag();
+        closeSpinOverlay();
+        closePlayerPopover();
+        closeStatsModal();
+        closeGuideModal();
+        accountLockerModalOpen = true;
+        document.body.dataset.lockerOpen = 'true';
+        setAccountLockerTab(tab);
+        renderAccountLockerModal();
+        if (accountLockerBackdropEl) accountLockerBackdropEl.hidden = false;
+        if (accountLockerModalEl) accountLockerModalEl.hidden = false;
+        syncDZoneHintBanner();
+      }
+
+      function closeAccountLockerModal() {
+        if (!accountLockerModalOpen && accountLockerModalEl?.hidden) return;
+        accountLockerModalOpen = false;
+        pendingSheetAction = null;
+        document.body.dataset.lockerOpen = 'false';
+        if (accountLockerBackdropEl) accountLockerBackdropEl.hidden = true;
+        if (accountLockerModalEl) accountLockerModalEl.hidden = true;
+        lastClockTickMs = performance.now();
+        syncDZoneHintBanner();
+        if (appMode === 'play' && playPhase === 'aiming') {
+          scheduleBotTurnIfNeeded();
+        }
+      }
+
+      async function handleGoogleSignInAction() {
+        if (authBusy) return;
+        authBusy = true;
+        renderAccountLockerModal();
+        try {
+          const { snapshot, accessToken } = await signInWithGoogleForSheets();
+          authSessionUser = snapshot;
+
+          // Keep primary player profile name synced on sign-in
+          if (localMatchConfig.profiles[0]?.name === 'Player 1' || !localMatchConfig.profiles[0]?.name) {
+            localMatchConfig.profiles[0].name = snapshot.displayName;
+            saveLocalMatchConfig();
+            if (!onlineSession && playSubMode !== 'ai') {
+              matchConfig = localMatchConfig;
+              matchState = syncMatchConfigProfiles(matchState, matchConfig);
+              updateScoreUI();
+            }
+          }
+
+          let activePlayerId = snapshot.playerId;
+          // If a Google Sheet is already linked, sync Player ID row first
+          if (linkedSheetConfig?.spreadsheetId && accessToken) {
+            try {
+              const sheetRes = await syncPlayerIdToSheet(
+                accessToken,
+                linkedSheetConfig.spreadsheetId,
+                snapshot,
+              );
+              linkedSheetConfig = sheetRes.config;
+              sheetRegistryEntries = sheetRes.entries;
+              activePlayerId = sheetRes.canonicalPlayerId;
+              authSessionUser = { ...snapshot, playerId: activePlayerId };
+            } catch (sheetErr) {
+              if (sheetStatusNoteEl) {
+                sheetStatusNoteEl.className = 'account-status-note is-error';
+                sheetStatusNoteEl.textContent =
+                  sheetErr instanceof Error ? sheetErr.message : 'ไม่สามารถซิงก์ Google Sheet ได้';
+              }
+            }
+          }
+
+          await syncAccountAfterAuth(activePlayerId);
+          showRuleToast(`เข้าสู่ระบบแล้ว (${activePlayerId})`, 'pot', 2400);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ';
+          showRuleToast(msg, 'foul', 3000);
+          if (accountProfileSubEl) {
+            accountProfileSubEl.textContent = msg;
+          }
+        } finally {
+          authBusy = false;
+          renderAccountLockerModal();
+        }
+      }
+
+      async function syncAccountAfterAuth(playerIdOverride = authSessionUser?.playerId) {
+        if (!authSessionUser) return;
+        const playerId = playerIdOverride || authSessionUser.playerId;
+        const primaryProfile = localMatchConfig.profiles[0] ?? { avatarId: 'classic' };
+        const synced = await fetchAndSyncCloudAccount({
+          playerId,
+          authUid: authSessionUser.uid,
+          displayName: authSessionUser.displayName,
+          email: authSessionUser.email,
+          avatarId: primaryProfile.avatarId || 'classic',
+          localWallet: playerWallet,
+          localStats: careerStats,
+          localHistory: matchHistoryRecords,
+        });
+        playerWallet = synced.account.wallet;
+        careerStats = synced.account.careerStats;
+        matchHistoryRecords = synced.history;
+        cloudSyncStatus = synced.status;
+        saveCareerStats();
+        saveLocalWallet(playerWallet, playerId);
+        saveLocalMatchHistory(matchHistoryRecords, playerId);
+        applyTableAppearance(walletToTableAppearance(playerWallet));
+        syncTitleStatsSummary();
+        syncAccountSummaryUI();
+        if (accountLockerModalOpen) renderAccountLockerModal();
+      }
+
+      async function executeConfirmedSheetAction() {
+        const action = pendingSheetAction;
+        if (!action || sheetBusy) return;
+        const token = getCachedSheetsAccessToken();
+        if (!authSessionUser || !token) {
+          pendingSheetAction = null;
+          openAccountLockerModal('account');
+          showRuleToast('กรุณากด Sign in with Google เพื่อขอสิทธิ์เข้าถึง Google Sheets ก่อน', 'respot', 3000);
+          return;
+        }
+        sheetBusy = true;
+        renderAccountLockerModal();
+        try {
+          let targetSheetId = action.spreadsheetId || '';
+          if (action.kind === 'create') {
+            const created = await createPlayerRegistrySpreadsheet(token);
+            targetSheetId = created.spreadsheetId;
+            if (sheetIdInputEl) sheetIdInputEl.value = targetSheetId;
+          }
+          const synced = await syncPlayerIdToSheet(token, targetSheetId, authSessionUser);
+          linkedSheetConfig = synced.config;
+          sheetRegistryEntries = synced.entries;
+          authSessionUser = { ...authSessionUser, playerId: synced.canonicalPlayerId };
+          pendingSheetAction = null;
+          await syncAccountAfterAuth(synced.canonicalPlayerId);
+          showRuleToast(
+            action.kind === 'create'
+              ? `สร้าง Google Sheet และบันทึกรหัส ${synced.canonicalPlayerId} แล้ว`
+              : `บันทึกรหัส ${synced.canonicalPlayerId} ลง Google Sheet แล้ว`,
+            'pot',
+            2600,
+          );
+        } catch (err) {
+          pendingSheetAction = null;
+          const msg = err instanceof Error ? err.message : 'ติดต่อ Google Sheets ไม่สำเร็จ';
+          showRuleToast(msg, 'foul', 3200);
+          if (sheetStatusNoteEl) {
+            sheetStatusNoteEl.className = 'account-status-note is-error';
+            sheetStatusNoteEl.textContent = msg;
+          }
+        } finally {
+          sheetBusy = false;
+          renderAccountLockerModal();
+        }
+      }
+
+      if (lockerTabsEl) {
+        for (const btn of lockerTabsEl.querySelectorAll('[data-locker-tab]')) {
+          btn.addEventListener('click', () => {
+            snookerAudio.unlock();
+            setAccountLockerTab(btn.getAttribute('data-locker-tab'));
+          });
+        }
+      }
+      lockerCloseBtnEl?.addEventListener('click', closeAccountLockerModal);
+      lockerDoneBtnEl?.addEventListener('click', closeAccountLockerModal);
+      accountLockerBackdropEl?.addEventListener('click', closeAccountLockerModal);
+
+      titleLockerBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        openAccountLockerModal('locker');
+      });
+      titleAccountManageBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        openAccountLockerModal('account');
+      });
+      titleGoogleSignInBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        void handleGoogleSignInAction();
+      });
+      modalGoogleSignInBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        void handleGoogleSignInAction();
+      });
+      accountSignOutBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        void signOutGoogleAccount().then(() => {
+          authSessionUser = null;
+          pendingSheetAction = null;
+          playerWallet = loadLocalWallet(null);
+          matchHistoryRecords = loadLocalMatchHistory(null);
+          applyTableAppearance(walletToTableAppearance(playerWallet));
+          syncAccountSummaryUI();
+          renderAccountLockerModal();
+          showRuleToast('ออกจากระบบแล้ว', 'respot', 1800);
+        });
+      });
+
+      sheetCreateBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        if (!authSessionUser || !getCachedSheetsAccessToken()) {
+          showRuleToast('กรุณา Sign in with Google ก่อนสร้าง Google Sheet', 'respot', 2600);
+          return;
+        }
+        pendingSheetAction = { kind: 'create' };
+        renderAccountLockerModal();
+      });
+      sheetLinkSyncBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        if (!authSessionUser || !getCachedSheetsAccessToken()) {
+          showRuleToast('กรุณา Sign in with Google ก่อนเชื่อม Google Sheet', 'respot', 2600);
+          return;
+        }
+        const parsedId = extractSpreadsheetId(sheetIdInputEl?.value ?? '');
+        if (!parsedId) {
+          showRuleToast('กรุณาวางลิงก์หรือรหัส Google Sheet ที่ถูกต้อง', 'foul', 2600);
+          return;
+        }
+        pendingSheetAction = { kind: 'link_sync', spreadsheetId: parsedId };
+        renderAccountLockerModal();
+      });
+      sheetConfirmCancelBtnEl?.addEventListener('click', () => {
+        pendingSheetAction = null;
+        renderAccountLockerModal();
+      });
+      sheetConfirmProceedBtnEl?.addEventListener('click', () => {
+        void executeConfirmedSheetAction();
+      });
+      supabaseSyncNowBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        void syncAccountAfterAuth();
+      });
+      supabaseCopySqlBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        if (navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(SUPABASE_ACCOUNT_SQL_SNIPPET).then(() => {
+            showRuleToast('คัดลอกคำสั่ง SQL สร้างตาราง Supabase แล้ว', 'pot', 2200);
+          });
+        }
+      });
+
+      initGoogleAuthObserver((snap) => {
+        authSessionUser = snap;
+        if (snap) {
+          void syncAccountAfterAuth(snap.playerId);
+        } else {
+          playerWallet = loadLocalWallet(null);
+          matchHistoryRecords = loadLocalMatchHistory(null);
+          syncAccountSummaryUI();
+          if (accountLockerModalOpen) renderAccountLockerModal();
+        }
+      });
+
+      function setGuideTab(tabName) {
+        activeGuideTab = tabName === 'rules' ? 'rules' : 'controls';
+        if (guideTabsEl) {
+          for (const btn of guideTabsEl.querySelectorAll('[data-guide-tab]')) {
+            const active = btn.getAttribute('data-guide-tab') === activeGuideTab;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+          }
+        }
+        if (guidePanelControlsEl) guidePanelControlsEl.hidden = activeGuideTab !== 'controls';
+        if (guidePanelRulesEl) guidePanelRulesEl.hidden = activeGuideTab !== 'rules';
+      }
+
+      function openGuideModal(tab = activeGuideTab) {
+        setTopLeftMenuOpen(false);
+        endCuePlacementDrag();
+        closeSpinOverlay();
+        closePlayerPopover();
+        closeAccountLockerModal();
+        guideModalOpen = true;
+        document.body.dataset.guideOpen = 'true';
+        setGuideTab(tab);
+        if (guideBackdropEl) guideBackdropEl.hidden = false;
+        if (guideModalEl) guideModalEl.hidden = false;
+        syncDZoneHintBanner();
+      }
+
+      function closeGuideModal() {
+        if (!guideModalOpen && guideModalEl?.hidden) return;
+        guideModalOpen = false;
+        document.body.dataset.guideOpen = 'false';
+        if (guideBackdropEl) guideBackdropEl.hidden = true;
+        if (guideModalEl) guideModalEl.hidden = true;
+        lastClockTickMs = performance.now();
+        syncDZoneHintBanner();
+        if (appMode === 'play' && playPhase === 'aiming') {
+          scheduleBotTurnIfNeeded();
+        }
+      }
+
+      if (guideTabsEl) {
+        for (const btn of guideTabsEl.querySelectorAll('[data-guide-tab]')) {
+          btn.addEventListener('click', () => {
+            snookerAudio.unlock();
+            setGuideTab(btn.getAttribute('data-guide-tab'));
+          });
+        }
+      }
+      guideCloseBtnEl?.addEventListener('click', closeGuideModal);
+      guideDoneBtnEl?.addEventListener('click', closeGuideModal);
+      guideBackdropEl?.addEventListener('click', closeGuideModal);
+
       function setTopLeftMenuOpen(open) {
         if (!topLeftMenuDropdownEl || !topLeftMenuBtnEl) return;
         topLeftMenuDropdownEl.hidden = !open;
@@ -11704,6 +13949,14 @@
         snookerAudio.unlock();
         const isOpen = topLeftMenuDropdownEl && !topLeftMenuDropdownEl.hidden;
         setTopLeftMenuOpen(!isOpen);
+      });
+      menuGuideBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        openGuideModal();
+      });
+      menuLockerBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        openAccountLockerModal('locker');
       });
       menuLeaveBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
@@ -11719,6 +13972,12 @@
         ) {
           setTopLeftMenuOpen(false);
         }
+      });
+
+      overheadGlanceBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        if (appScreenState !== 'playing' || appMode !== 'play') return;
+        setOverheadGlance(!overheadGlanceActive);
       });
 
       fineAimToggleBtnEl?.addEventListener('click', () => {
@@ -11771,6 +14030,7 @@
 
       if (resetFrameBtnEl) {
         resetFrameBtnEl.addEventListener('click', () => {
+          if (onlineSession) return;
           snookerAudio.unlock();
           resetPlayFrame({
             resetMatch: matchState.matchWinnerIndex !== null,
@@ -11787,11 +14047,24 @@
 
       if (fsNextActionBtnEl) {
         fsNextActionBtnEl.addEventListener('click', () => {
+          if (fsNextActionBtnEl.disabled || fsNextActionBtnEl.hidden) return;
+          if (onlineSession) {
+            const winnerIdx = matchState.matchWinnerIndex ?? matchState.frameWinnerIndex ?? 0;
+            if (onlineSession.mySlotIndex !== winnerIdx) return;
+          }
           snookerAudio.unlock();
-          if (matchState.matchWinnerIndex !== null) {
-            resetPlayFrame({ resetMatch: true });
-          } else {
-            resetPlayFrame({ advanceFrame: true });
+          const isMatchReset = matchState.matchWinnerIndex !== null;
+          resetPlayFrame({
+            resetMatch: isMatchReset,
+            advanceFrame: !isMatchReset,
+          });
+          if (onlineSession) {
+            broadcastOnlineEvent({
+              type: 'next_frame',
+              slotIndex: onlineSession.mySlotIndex,
+              resetMatch: isMatchReset,
+              snapshot: buildAuthoritativeSnapshot(),
+            });
           }
         });
       }
@@ -11839,6 +14112,7 @@
         cueSpin.y = next.y;
         updateSpinUI();
         updateCueRigVisual(0);
+        emitOnlineAimUpdate();
         requestRender();
       };
 
@@ -11895,17 +14169,18 @@
         cueSpinPadEl.addEventListener('pointercancel', endTriggerDrag);
 
         cueSpinPadEl.addEventListener('dblclick', (e) => {
-          if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive()) return;
+          if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive() || isRemoteTurnBlocked()) return;
           e.preventDefault();
           e.stopPropagation();
           resetCueSpin();
           closeSpinOverlay();
           updateCueRigVisual(0);
+          emitOnlineAimUpdate();
           requestRender();
         });
 
         cueSpinPadEl.addEventListener('keydown', (e) => {
-          if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive()) return;
+          if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive() || isRemoteTurnBlocked()) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             if (spinOverlayOpen) closeSpinOverlay();
@@ -11924,7 +14199,7 @@
         };
 
         cueSpinDialEl.addEventListener('pointerdown', (e) => {
-          if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive()) return;
+          if (appMode !== 'play' || playPhase !== 'aiming' || isBotTurnActive() || isRemoteTurnBlocked()) return;
           e.preventDefault();
           e.stopPropagation();
           snookerAudio.unlock();
@@ -11955,10 +14230,12 @@
       if (cueSpinResetBtnEl) {
         cueSpinResetBtnEl.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (isBotTurnActive() || isRemoteTurnBlocked()) return;
           snookerAudio.unlock();
           resetCueSpin();
           closeSpinOverlay();
           updateCueRigVisual(0);
+          emitOnlineAimUpdate();
           requestRender();
         });
       }
@@ -11984,8 +14261,11 @@
         const profile = matchConfig.profiles[editingSeatIdx];
         if (!profile) return;
 
+        const isOnlineLocked = Boolean(onlineSession);
         if (ppTitleEl) {
-          ppTitleEl.textContent = `ตั้งค่าผู้เล่น ${editingSeatIdx + 1} (ทั้งหมด ${matchConfig.seatCount} คน)`;
+          ppTitleEl.textContent = isOnlineLocked
+            ? `ข้อมูลผู้เล่นออนไลน์ (${matchConfig.seatCount} คน · แก้ไขได้เฉพาะโต๊ะ & ไม้คิว)`
+            : `ตั้งค่าผู้เล่น ${editingSeatIdx + 1} (ทั้งหมด ${matchConfig.seatCount} คน)`;
         }
 
         if (ppCountGroupEl) {
@@ -11994,6 +14274,7 @@
             const active = count === matchConfig.seatCount;
             btn.classList.toggle('is-active', active);
             btn.setAttribute('aria-pressed', String(active));
+            btn.disabled = isOnlineLocked;
           }
         }
 
@@ -12017,6 +14298,12 @@
 
         if (ppNameInputEl) {
           ppNameInputEl.value = profile.name;
+          ppNameInputEl.disabled = isOnlineLocked;
+        }
+        if (ppBestOfGroupEl) {
+          for (const btn of ppBestOfGroupEl.querySelectorAll('[data-best-of]')) {
+            btn.disabled = isOnlineLocked;
+          }
         }
 
         if (ppRoleGroupEl) {
@@ -12025,11 +14312,17 @@
             const active = role === profile.role;
             btn.classList.toggle('is-active', active);
             btn.setAttribute('aria-pressed', String(active));
+            btn.disabled = isOnlineLocked;
           }
         }
 
         if (ppAiDiffRowEl) {
-          ppAiDiffRowEl.hidden = !(playSubMode === 'ai' || profile.role === 'bot');
+          ppAiDiffRowEl.hidden = isOnlineLocked || !(playSubMode === 'ai' || profile.role === 'bot');
+        }
+        if (ppAiDiffGroupEl) {
+          for (const btn of ppAiDiffGroupEl.querySelectorAll('[data-ai-diff]')) {
+            btn.disabled = isOnlineLocked;
+          }
         }
         syncAiDifficultyButtonsUI();
         syncBestOfButtonsUI();
@@ -12042,9 +14335,11 @@
             btn.className = `pp-avatar-btn${preset.id === profile.avatarId ? ' is-active' : ''}`;
             btn.dataset.avatarId = preset.id;
             btn.title = preset.label;
+            btn.disabled = isOnlineLocked;
             btn.setAttribute('aria-label', preset.label);
             btn.innerHTML = renderAvatarSvgMarkup(preset.id);
             btn.addEventListener('click', () => {
+              if (onlineSession) return;
               matchConfig.profiles[editingSeatIdx].avatarId = preset.id;
               if (playSubMode === 'local' || editingSeatIdx === 0) {
                 localMatchConfig.profiles[editingSeatIdx].avatarId = preset.id;
@@ -12120,6 +14415,7 @@
       if (ppCountGroupEl) {
         for (const btn of ppCountGroupEl.querySelectorAll('[data-seat-count]')) {
           btn.addEventListener('click', () => {
+            if (onlineSession) return;
             const nextCount = Number(btn.getAttribute('data-seat-count'));
             if (nextCount !== 1 && nextCount !== 2 && nextCount !== 3 && nextCount !== 4) return;
             if (nextCount === matchConfig.seatCount && playSubMode === 'local') return;
@@ -12140,6 +14436,7 @@
 
       if (ppNameInputEl) {
         ppNameInputEl.addEventListener('input', () => {
+          if (onlineSession) return;
           const fallback = `Player ${editingSeatIdx + 1}`;
           const nextName =
             ppNameInputEl.value.trim().length > 0
@@ -12160,6 +14457,7 @@
       if (ppRoleGroupEl) {
         for (const btn of ppRoleGroupEl.querySelectorAll('[data-seat-role]')) {
           btn.addEventListener('click', () => {
+            if (onlineSession) return;
             const role = btn.getAttribute('data-seat-role');
             if (role !== 'human' && role !== 'bot') return;
             if (playSubMode === 'ai') {
@@ -12205,18 +14503,44 @@
           !frameSummaryOpen &&
           !foulOptionOpen &&
           !statsModalOpen &&
+          !guideModalOpen &&
           (playPhase === 'aiming' || playPhase === 'pulling') &&
           matchState.frame.phase !== 'frame_over' &&
           !spinOverlayOpen &&
           !profilePopoverOpen &&
           !isBotTurnActive();
 
-        if (!clockRunning) return;
+        if (!clockRunning) {
+          lastClockWarnSec = -1;
+          return;
+        }
 
         matchState.shotClockSec = Math.max(0, matchState.shotClockSec - elapsed);
         updateClockUI();
 
+        const warnCeil = Math.max(0, Math.ceil(matchState.shotClockSec));
+        if (warnCeil >= 1 && warnCeil <= 5) {
+          if (warnCeil !== lastClockWarnSec) {
+            lastClockWarnSec = warnCeil;
+            snookerAudio.playClockTick(warnCeil <= 2);
+          }
+        } else {
+          lastClockWarnSec = -1;
+        }
+
         if (matchState.shotClockSec <= 0) {
+          lastClockWarnSec = -1;
+          const allowTimeout = shouldRunAuthoritativeShotTimeout({
+            isOnline: Boolean(onlineSession),
+            mySlotIndex: onlineSession?.mySlotIndex ?? -1,
+            activePlayerIndex: matchState.activePlayerIndex,
+            awaitingStateSync,
+            shotRole,
+          });
+          if (!allowTimeout) {
+            return;
+          }
+          snookerAudio.playFoulAlert();
           endCuePlacementDrag();
           if (playPhase === 'pulling') {
             pullPointerId = null;
@@ -12239,6 +14563,7 @@
           updateScoreUI();
           updatePullBarUI(0);
           updateCueRigVisual(0);
+          updateConcedeButtonState();
           const recName =
             res.penaltyRecipientIndex !== null
               ? matchState.players[res.penaltyRecipientIndex]?.name
@@ -12249,7 +14574,17 @@
               ? `หมดเวลา 45 วิ! ฟาวล์ +${res.penaltyPoints} ให้ ${recName} · ตา ${activeName}`
               : `หมดเวลา 45 วิ! ฟาวล์ +${res.penaltyPoints}`;
           showRuleToast(msg, 'foul', 3600);
-          scheduleBotTurnIfNeeded();
+          if (matchState.frame.phase === 'frame_over') {
+            openFrameSummaryModal();
+          }
+          if (onlineSession) {
+            broadcastOnlineEvent({
+              type: 'state_sync',
+              snapshot: buildAuthoritativeSnapshot(),
+            });
+          } else {
+            scheduleBotTurnIfNeeded();
+          }
           requestRender();
         }
       }, 250);
@@ -12304,6 +14639,7 @@
           !foulOptionOpen &&
           !statsModalOpen &&
           !isBotTurnActive() &&
+          !isRemoteTurnBlocked() &&
           matchState.frame.phase !== 'frame_over' &&
           Boolean(cueBallState && !cueBallState.pocketedId);
         if (!canHover || !cueBallState) {
@@ -12349,6 +14685,7 @@
         cueBallState.z = clamped.z;
         syncAllBallVisuals();
         updateCueRigVisual(0);
+        emitOnlineDZonePlace(false);
         requestRender();
       }
 
@@ -12359,6 +14696,7 @@
         clearHoverCueCursor();
         if (!wasDragging) return;
         updateCueRigVisual(0);
+        emitOnlineDZonePlace(true);
         if (appMode === 'play') {
           syncPlayCameraTarget(false);
         }
@@ -12444,6 +14782,7 @@
           frameSummaryOpen ||
           foulOptionOpen ||
           statsModalOpen ||
+          guideModalOpen ||
           isBotTurnActive() ||
           isRemoteTurnBlocked()
         ) {
@@ -12458,7 +14797,8 @@
 
         if (cueBallInHand && cueBallState && matchState.frame.phase !== 'frame_over') {
           const hit = intersectTablePlane(e.clientX, e.clientY);
-          if (hit && Math.hypot(hit.x - cueBallState.x, hit.z - cueBallState.z) <= 0.48) {
+          const grabRadius = isCoarsePointerDevice() || e.pointerType === 'touch' ? 0.72 : 0.52;
+          if (hit && Math.hypot(hit.x - cueBallState.x, hit.z - cueBallState.z) <= grabRadius) {
             beginCuePlacementDrag(e.clientX, e.clientY);
           }
         }
@@ -12560,6 +14900,12 @@
       let pullStartY = 0;
 
       cuePullTrackEl.addEventListener('pointerdown', (e) => {
+        if (e.button === 2 && playPhase === 'pulling') {
+          e.preventDefault();
+          e.stopPropagation();
+          cancelActivePullShot();
+          return;
+        }
         if (
           appMode !== 'play' ||
           playPhase !== 'aiming' ||
@@ -12568,6 +14914,7 @@
           frameSummaryOpen ||
           foulOptionOpen ||
           statsModalOpen ||
+          guideModalOpen ||
           isBotTurnActive() ||
           isRemoteTurnBlocked()
         ) {
@@ -12600,10 +14947,21 @@
         requestRender();
       });
 
+      const cancelActivePullShot = () => {
+        if (playPhase !== 'pulling') return;
+        pullPointerId = null;
+        pullRatio = 0;
+        setPlayPhase('aiming');
+        updatePullBarUI(0);
+        updateCueRigVisual(0);
+        requestRender();
+      };
+
       const releasePullShot = (e, cancelled = false) => {
         if (playPhase !== 'pulling' || e.pointerId !== pullPointerId) return;
         pullPointerId = null;
-        const speed = cancelled ? 0 : computeShotSpeed(pullRatio);
+        const tooLight = pullRatio < PULL_CANCEL_THRESHOLD;
+        const speed = cancelled || tooLight ? 0 : computeShotSpeed(pullRatio);
         if (speed <= 0) {
           pullRatio = 0;
           setPlayPhase('aiming');
@@ -12643,6 +15001,18 @@
 
       cuePullTrackEl.addEventListener('pointerup', (e) => releasePullShot(e, false));
       cuePullTrackEl.addEventListener('pointercancel', (e) => releasePullShot(e, true));
+      window.addEventListener('pointerdown', (e) => {
+        if (e.button === 2 && playPhase === 'pulling') {
+          e.preventDefault();
+          cancelActivePullShot();
+        }
+      });
+      window.addEventListener('contextmenu', (e) => {
+        if (playPhase === 'pulling') {
+          e.preventDefault();
+          cancelActivePullShot();
+        }
+      });
 
       function setActiveButton(presetName) {
         const effective = presetName === 'reset' ? 'dzone' : presetName;
@@ -12675,6 +15045,20 @@
 
       dockToggleBtn.addEventListener('click', toggleDock);
       window.addEventListener('keydown', (e) => {
+        if (accountLockerModalOpen) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeAccountLockerModal();
+          }
+          return;
+        }
+        if (guideModalOpen) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeGuideModal();
+          }
+          return;
+        }
         if (statsModalOpen) {
           if (e.key === 'Escape') {
             e.preventDefault();
@@ -12731,12 +15115,18 @@
         if (frameSummaryOpen) {
           if (e.key === 'Enter' || e.key === ' ') {
             if (document.activeElement === fsMenuBtnEl) return;
+            if (!fsNextActionBtnEl || fsNextActionBtnEl.disabled || fsNextActionBtnEl.hidden) return;
             e.preventDefault();
-            fsNextActionBtnEl?.click();
+            fsNextActionBtnEl.click();
           } else if (e.key === 'Escape') {
             e.preventDefault();
             fsMenuBtnEl?.click();
           }
+          return;
+        }
+        if (e.key === 'Escape' && playPhase === 'pulling') {
+          e.preventDefault();
+          cancelActivePullShot();
           return;
         }
         if (e.key === 'Escape' && profilePopoverOpen) {
@@ -12755,20 +15145,26 @@
           }
           return;
         }
+        if ((e.key === 'v' || e.key === 'V') && appScreenState === 'playing' && appMode === 'play') {
+          e.preventDefault();
+          setOverheadGlance(!overheadGlanceActive);
+          return;
+        }
         if (e.key === 'h' || e.key === 'H') {
           toggleDock();
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           heldKeys.add(e.key);
-          if (appMode === 'play' && playPhase === 'aiming' && !spinOverlayOpen && !isBotTurnActive()) {
+          if (appMode === 'play' && playPhase === 'aiming' && !spinOverlayOpen && !isBotTurnActive() && !isRemoteTurnBlocked()) {
             e.preventDefault();
             aimAngle += computeArrowAimStep(e.key === 'ArrowLeft' ? 1 : -1, isFineAimActive());
             updateCueRigVisual(0);
             syncPlayCameraTarget(true);
+            emitOnlineAimUpdate();
             requestRender();
           }
         } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
           heldKeys.add(e.key);
-          if (appMode === 'play' && playPhase === 'aiming' && !spinOverlayOpen && !isBotTurnActive()) {
+          if (appMode === 'play' && playPhase === 'aiming' && !spinOverlayOpen && !isBotTurnActive() && !isRemoteTurnBlocked()) {
             e.preventDefault();
             const step = (fineAimPinned || shiftHeld) ? 0.025 : 0.055;
             playZoom = clampPlayZoom(playZoom + (e.key === 'ArrowUp' ? 1 : -1) * step);
@@ -12784,7 +15180,11 @@
             syncFineAimUI();
           }
         }
+        const wasAimKey = heldKeys.has(e.key) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight');
         heldKeys.delete(e.key);
+        if (wasAimKey && appMode === 'play' && playPhase === 'aiming' && !isRemoteTurnBlocked()) {
+          emitOnlineAimUpdate(true);
+        }
       });
       const clearInputHolds = () => {
         heldKeys.clear();
@@ -12806,12 +15206,16 @@
       });
 
       syncFineAimUI();
+      syncOverheadGlanceUI();
       closeSpinOverlay();
       closePlayerPopover();
       closeFrameSummaryModal();
       closeFoulOptionModal();
       closeStatsModal();
+      closeGuideModal();
+      closeAccountLockerModal();
       syncAppearanceUI();
+      syncAccountSummaryUI();
       syncTitleStatsSummary();
       syncOrientationAndViewportState();
       if (autoStartPlay) {

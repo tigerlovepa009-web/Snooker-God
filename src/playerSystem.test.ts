@@ -514,4 +514,62 @@ test('breakBallCounts tracks potted reds and colours per break and resets on mis
   assert.deepEqual(match.players[0].breakBallCounts, {});
 });
 
+test('tied scores after final black enter Re-spotted Black and decide frame cleanly', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2, bestOf: 3 });
+  let match = createInitialMatchState(cfg);
+  match.frame.phase = 'clearing';
+  match.frame.target = 'black';
+  match.frame.redsRemaining = 0;
+  // Player 1 trails by 7 (43 vs 50), pots final black -> 50 vs 50 tie!
+  match.players[0].score = 43;
+  match.players[1].score = 50;
+
+  const cueOnly: PhysicsBall[] = [{ id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0 }];
+  const tieShot = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'black', pocketedIds: ['black'], cueScratched: false },
+    cueOnly,
+  );
+  assert.equal(tieShot.enteredRespottedBlack, true);
+  assert.deepEqual(tieShot.coloursToRespot, ['black']);
+  assert.equal(tieShot.nextMatch.frame.phase, 'respotted_black');
+  assert.equal(tieShot.nextMatch.frame.target, 'black');
+  assert.equal(tieShot.nextMatch.frameWinnerIndex, null);
+  assert.equal(tieShot.nextMatch.activePlayerIndex, 1);
+
+  // Clean safety keeps respotted_black and passes turn back to Player 1
+  const blackOnTable: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0 },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.1, vx: 0, vz: 0 },
+  ];
+  const safeRes = applyShotToMatchState(
+    tieShot.nextMatch,
+    { firstContactBallId: 'black', pocketedIds: [], cueScratched: false },
+    blackOnTable,
+  );
+  assert.equal(safeRes.nextMatch.frame.phase, 'respotted_black');
+  assert.equal(safeRes.nextMatch.activePlayerIndex, 0);
+
+  // Player 1 pots black -> wins frame via respotted_black!
+  const winRes = applyShotToMatchState(
+    safeRes.nextMatch,
+    { firstContactBallId: 'black', pocketedIds: ['black'], cueScratched: false },
+    cueOnly,
+  );
+  assert.equal(winRes.nextMatch.frame.phase, 'frame_over');
+  assert.equal(winRes.nextMatch.frameWinnerIndex, 0);
+  assert.equal(winRes.nextMatch.frameEndReason, 'respotted_black');
+  assert.equal(winRes.nextMatch.players[0].framesWon, 1);
+  assert.equal(winRes.nextMatch.players[0].score, 57);
+
+  // Also test shot-clock timeout during respotted_black immediately ends frame in opponent favor
+  const timeoutRes = applyShotTimeoutToMatchState(tieShot.nextMatch);
+  assert.equal(timeoutRes.penaltyPoints, 7);
+  assert.equal(timeoutRes.nextMatch.frame.phase, 'frame_over');
+  assert.equal(timeoutRes.nextMatch.frameWinnerIndex, 0);
+  assert.equal(timeoutRes.nextMatch.frameEndReason, 'respotted_black');
+  assert.equal(timeoutRes.nextMatch.players[0].score, 57);
+});
+
+
 

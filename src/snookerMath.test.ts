@@ -52,6 +52,8 @@ import {
   computeRemainingPointsOnTable,
   getFreeBallPointValue,
   isCueBallSnookered,
+  detectTouchingBalls,
+  evaluateAimTargetValidity,
   type PhysicsBall,
   type PhysicsCallbacks,
 } from './snookerMath';
@@ -1447,6 +1449,196 @@ test('Free Ball scoring, respotting, and remaining points bonus follow WPBSA rul
   assert.equal(foulFreeRes.nextState.opponentScore, 10);
   assert.deepEqual(foulFreeRes.coloursToRespot.sort(), ['blue', 'pink']);
 });
+
+test('evaluateAimTargetValidity flags valid, foul, free_ball, and none correctly', () => {
+  assert.equal(
+    evaluateAimTargetValidity('cushion', undefined, {
+      phase: 'reds_cycle',
+      target: 'red',
+      freeBallActive: false,
+    }),
+    'none',
+  );
+  assert.equal(
+    evaluateAimTargetValidity('ball', 'red_3', {
+      phase: 'reds_cycle',
+      target: 'red',
+      freeBallActive: false,
+    }),
+    'valid',
+  );
+  assert.equal(
+    evaluateAimTargetValidity('ball', 'blue', {
+      phase: 'reds_cycle',
+      target: 'red',
+      freeBallActive: false,
+    }),
+    'foul',
+  );
+  assert.equal(
+    evaluateAimTargetValidity('ball', 'blue', {
+      phase: 'reds_cycle',
+      target: 'red',
+      freeBallActive: true,
+    }),
+    'free_ball',
+  );
+  assert.equal(
+    evaluateAimTargetValidity('ball', 'pink', {
+      phase: 'clearing',
+      target: 'yellow',
+      freeBallActive: false,
+    }),
+    'foul',
+  );
+  assert.equal(
+    evaluateAimTargetValidity('ball', 'black', {
+      phase: 'respotted_black',
+      target: 'black',
+      freeBallActive: false,
+    }),
+    'valid',
+  );
+});
+
+test('detectTouchingBalls and WPBSA Rule 3.11 allow playing away from a touching ball-on', () => {
+  const cue: PhysicsBall = { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 };
+  const redTouch: PhysicsBall = {
+    id: 'red_1',
+    x: 0,
+    y: BALL_RADIUS,
+    z: -(BALL_RADIUS * 2 + 0.005),
+    vx: 0,
+    vz: 0,
+  };
+  const pinkFar: PhysicsBall = { id: 'pink', x: 1.5, y: BALL_RADIUS, z: 1.5, vx: 0, vz: 0 };
+
+  const touchRedOn = detectTouchingBalls(cue, [cue, redTouch, pinkFar], 'red', 'reds_cycle', false);
+  assert.deepEqual(touchRedOn.allTouchingIds, ['red_1']);
+  assert.deepEqual(touchRedOn.touchingOnIds, ['red_1']);
+
+  const touchWrongPhase = detectTouchingBalls(cue, [cue, redTouch, pinkFar], 'colour', 'reds_cycle', false);
+  assert.deepEqual(touchWrongPhase.allTouchingIds, ['red_1']);
+  assert.deepEqual(touchWrongPhase.touchingOnIds, []);
+
+  // Playing away cleanly without hitting any ball after shot does NOT foul when touching red-on
+  const playAway = evaluateSnookerShotOutcome(
+    {
+      phase: 'reds_cycle',
+      target: 'red',
+      playerScore: 10,
+      opponentScore: 0,
+      currentBreak: 0,
+      highBreak: 10,
+      redsRemaining: 1,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    {
+      firstContactBallId: null,
+      pocketedIds: [],
+      cueScratched: false,
+      touchingOnBallIds: ['red_1'],
+    },
+    [cue, redTouch, pinkFar],
+  );
+  assert.equal(playAway.isFoul, false);
+  assert.equal(playAway.nextState.lastEvent?.type, 'miss');
+
+  // Playing away while accidentally potting a wrong colour still fouls
+  const playAwayFoulPot = evaluateSnookerShotOutcome(
+    {
+      phase: 'reds_cycle',
+      target: 'red',
+      playerScore: 10,
+      opponentScore: 0,
+      currentBreak: 0,
+      highBreak: 10,
+      redsRemaining: 1,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    {
+      firstContactBallId: null,
+      pocketedIds: ['pink'],
+      cueScratched: false,
+      touchingOnBallIds: ['red_1'],
+    },
+    [cue, redTouch],
+  );
+  assert.equal(playAwayFoulPot.isFoul, true);
+  assert.deepEqual(playAwayFoulPot.coloursToRespot, ['pink']);
+});
+
+test('respotted_black phase handles safety, pot win, and foul loss cleanly', () => {
+  const blackOnTable: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0 },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.1, vx: 0, vz: 0 },
+  ];
+  assert.equal(computeRemainingPointsOnTable({ phase: 'respotted_black' }, blackOnTable), 7);
+
+  // Clean safety stays respotted_black
+  const safetyRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'respotted_black',
+      target: 'black',
+      playerScore: 50,
+      opponentScore: 50,
+      currentBreak: 0,
+      highBreak: 20,
+      redsRemaining: 0,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'black', pocketedIds: [], cueScratched: false },
+    blackOnTable,
+  );
+  assert.equal(safetyRes.isFoul, false);
+  assert.equal(safetyRes.nextState.phase, 'respotted_black');
+  assert.equal(safetyRes.nextState.target, 'black');
+
+  // Potting black ends frame immediately (+7)
+  const potRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'respotted_black',
+      target: 'black',
+      playerScore: 50,
+      opponentScore: 50,
+      currentBreak: 0,
+      highBreak: 20,
+      redsRemaining: 0,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'black', pocketedIds: ['black'], cueScratched: false },
+    [blackOnTable[0]],
+  );
+  assert.equal(potRes.isFoul, false);
+  assert.equal(potRes.nextState.playerScore, 57);
+  assert.equal(potRes.nextState.phase, 'frame_over');
+
+  // Foul during respotted_black awards +7 to opponent and ends frame immediately
+  const foulRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'respotted_black',
+      target: 'black',
+      playerScore: 50,
+      opponentScore: 50,
+      currentBreak: 0,
+      highBreak: 20,
+      redsRemaining: 0,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    { firstContactBallId: null, pocketedIds: [], cueScratched: true },
+    blackOnTable,
+  );
+  assert.equal(foulRes.isFoul, true);
+  assert.equal(foulRes.nextState.opponentScore, 57);
+  assert.equal(foulRes.nextState.phase, 'frame_over');
+  assert.deepEqual(foulRes.coloursToRespot, []);
+});
+
 
 
 

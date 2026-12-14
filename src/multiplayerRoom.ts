@@ -82,7 +82,7 @@ export type OnlineBroadcastEvent =
   | { type: 'sound_events'; shotId: string; events: SoundEventItem[] }
   | { type: 'state_sync'; shotId?: string; snapshot: unknown }
   | { type: 'foul_decision'; slotIndex: number; choice: 'play_self' | 'put_back'; snapshot?: unknown }
-  | { type: 'next_frame'; slotIndex: number };
+  | { type: 'next_frame'; slotIndex: number; resetMatch?: boolean; snapshot?: unknown };
 
 const CLIENT_ID_STORAGE_KEY = 'snooker_online_client_id_v1';
 
@@ -278,11 +278,17 @@ export async function joinOnlineRoom(params: {
     throw new Error(`ห้อง ${cleanCode} เต็มแล้ว (${players.length}/${room.max_players})`);
   }
 
+  const distinctName = resolveDistinctJoinName(
+    params.playerName,
+    openSlot,
+    players.map((p) => p.player_name),
+  );
+
   const { error: insertErr } = await supabase.from('snooker_room_players').insert({
     room_code: cleanCode,
     client_id: clientId,
     slot_index: openSlot,
-    player_name: params.playerName.trim() || `ผู้เล่น ${openSlot + 1}`,
+    player_name: distinctName,
     avatar_id: params.avatarId || 'classic',
     is_host: false,
   });
@@ -364,8 +370,11 @@ export function subscribeToOnlineRoom(
 
   let stopped = false;
   let lastRoomStatus = '';
+  let pollTick = 0;
   const pollTimer = window.setInterval(() => {
-    if (!stopped && lastRoomStatus !== 'playing') {
+    if (stopped) return;
+    pollTick += 1;
+    if (lastRoomStatus !== 'playing' || pollTick % 3 === 0) {
       void refresh();
     }
   }, 1500);
@@ -714,5 +723,105 @@ export function routeIncomingStateSync(
   }
 
   return 'apply_now';
+}
+
+export interface FrameAdvancePermissionContext {
+  isOnline: boolean;
+  mySlotIndex: number;
+  winnerIndex: number | null;
+  isMatchDone: boolean;
+  winnerName: string;
+}
+
+export interface FrameAdvanceUiState {
+  canAdvance: boolean;
+  buttonText: string;
+  waitingMessage: string | null;
+}
+
+export function resolveFrameAdvanceUiState(
+  ctx: FrameAdvancePermissionContext,
+): FrameAdvanceUiState {
+  const actionLabel = ctx.isMatchDone ? 'แข่งแมตช์ใหม่อีกครั้ง' : 'เล่นเฟรมถัดไป';
+  if (!ctx.isOnline) {
+    return {
+      canAdvance: true,
+      buttonText: actionLabel,
+      waitingMessage: null,
+    };
+  }
+  const isWinner = ctx.winnerIndex !== null && ctx.mySlotIndex === ctx.winnerIndex;
+  if (isWinner) {
+    return {
+      canAdvance: true,
+      buttonText: actionLabel,
+      waitingMessage: null,
+    };
+  }
+  const safeWinner = ctx.winnerName.trim() || 'ผู้ชนะ';
+  return {
+    canAdvance: false,
+    buttonText: actionLabel,
+    waitingMessage: ctx.isMatchDone
+      ? `รอ ${safeWinner} กดเริ่มแมตช์ใหม่...`
+      : `รอ ${safeWinner} กดเล่นเฟรมถัดไป...`,
+  };
+}
+
+export interface OnlineTurnAuthorityContext {
+  isOnline: boolean;
+  mySlotIndex: number;
+  activePlayerIndex: number;
+  awaitingStateSync: boolean;
+  shotRole: 'shooter' | 'spectator' | null;
+}
+
+export function canLocalOnlinePlayerAct(ctx: OnlineTurnAuthorityContext): boolean {
+  if (!ctx.isOnline) return true;
+  if (ctx.awaitingStateSync) return false;
+  if (ctx.shotRole !== null) return false;
+  return ctx.activePlayerIndex === ctx.mySlotIndex;
+}
+
+export function shouldRunAuthoritativeShotTimeout(ctx: OnlineTurnAuthorityContext): boolean {
+  if (!ctx.isOnline) return true;
+  if (ctx.awaitingStateSync || ctx.shotRole !== null) return false;
+  return ctx.activePlayerIndex === ctx.mySlotIndex;
+}
+
+export function resolveDistinctJoinName(
+  rawName: string,
+  openSlot: number,
+  existingNames: readonly string[],
+): string {
+  const clean = rawName.trim().replace(/\s+/g, ' ').slice(0, 18);
+  const taken = new Set(existingNames.map((n) => n.trim().toLowerCase()).filter(Boolean));
+  const seatNum = Math.max(1, Math.round(openSlot) + 1);
+
+  if (!clean) {
+    let n = seatNum;
+    while (taken.has(`ผู้เล่น ${n}`.toLowerCase())) n += 1;
+    return `ผู้เล่น ${n}`;
+  }
+
+  if (!taken.has(clean.toLowerCase())) {
+    return clean;
+  }
+
+  if (/^player\s*\d*$/i.test(clean)) {
+    let n = seatNum;
+    while (taken.has(`player ${n}`)) n += 1;
+    return `Player ${n}`;
+  }
+
+  if (/^ผู้เล่น(\s*\d+)?$/.test(clean)) {
+    let n = seatNum;
+    while (taken.has(`ผู้เล่น ${n}`)) n += 1;
+    return `ผู้เล่น ${n}`;
+  }
+
+  let suffix = seatNum;
+  while (taken.has(`${clean} (${suffix})`.toLowerCase())) suffix += 1;
+  return `${clean} (${suffix})`.slice(0, 18);
 }
 
