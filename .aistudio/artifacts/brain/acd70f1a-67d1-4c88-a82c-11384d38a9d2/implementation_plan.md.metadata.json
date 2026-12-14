@@ -1,6 +1,0 @@
-{
-  "summary":  "Implementation plan for In-Game Inspection View Mode toggle: using the bottom-left eye icon to toggle freely between aim mode and 3D table inspection during active matches, with toggle-out on second tap and seamless match/turn continuity.",
-  "updatedAt":  "2026-12-08T17:21:37.467784235Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}
