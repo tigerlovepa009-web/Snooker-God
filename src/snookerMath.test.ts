@@ -337,7 +337,7 @@ test('WPBSA cushion rebound: velocity-dependent L77 hysteresis and oblique tange
   );
 });
 
-test('play mode vertical elevation clamps cleanly (~11-35.5 deg) and lifts height & look-ahead monotonically', () => {
+test('play mode vertical elevation clamps cleanly (~14-43.5 deg) and lifts height & look-ahead monotonically', () => {
   assert.equal(clampPlayPitch(0.01), PLAY_CAMERA_PITCH.minRad);
   assert.equal(clampPlayPitch(1.4), PLAY_CAMERA_PITCH.maxRad);
   assert.equal(clampPlayPitch(Number.NaN), PLAY_CAMERA_PITCH.defaultRad);
@@ -349,8 +349,9 @@ test('play mode vertical elevation clamps cleanly (~11-35.5 deg) and lifts heigh
   const high = computePlayCameraPose(cue, aim, false, 16 / 9, PLAY_CAMERA_PITCH.maxRad);
 
   assert.ok(low.position.y > SNOOKER_TABLE_SPEC.railTopY + 0.5, 'low eye-level must stay safely above rail top');
+  assert.ok(mid.position.y > 2.4, 'default ~34 deg aiming stance must sit cleanly elevated above table');
   assert.ok(mid.position.y > low.position.y, 'default stance must be higher than low crouch');
-  assert.ok(high.position.y > mid.position.y, 'standing peek (~35 deg) must elevate cleanly above default stance');
+  assert.ok(high.position.y > mid.position.y, 'standing peek (~43.5 deg) must elevate cleanly above default stance');
 
   const dirX = Math.sin(aim);
   const dirZ = Math.cos(aim);
@@ -362,6 +363,9 @@ test('play mode vertical elevation clamps cleanly (~11-35.5 deg) and lifts heigh
     const camAhead = (pose.position.x - cue.x) * dirX + (pose.position.z - cue.z) * dirZ;
     assert.ok(camAhead < -3.0, 'camera must remain anchored behind the cue ball opposite aim direction');
   }
+
+  const midCamBack = Math.hypot(mid.position.x - cue.x, mid.position.z - cue.z);
+  assert.ok(midCamBack < 4.2, 'default ~34 deg camera sits closer behind cue ball for clearer distant balls');
 });
 
 test('post-shot OVERHEAD pose frames all 4 rails and 6 pockets tightly without excessive height or distance', () => {

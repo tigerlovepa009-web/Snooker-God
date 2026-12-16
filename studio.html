@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>สตูดิโอโมเดล · Royal Snooker Championship 3D</title>
+    <meta
+      name="description"
+      content="สตูดิโอโมเดล 3 มิติ สำหรับจัดสัดส่วนและเตรียมสร้างตัวละครนักสนุกเกอร์บนสเกลโต๊ะมาตรฐาน"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-shell: #101318;
+        --bg-panel: #171b22;
+        --bg-surface: rgba(23, 27, 34, 0.94);
+        --bg-card: #1e242e;
+        --border-subtle: rgba(212, 168, 79, 0.22);
+        --border-strong: rgba(212, 168, 79, 0.55);
+        --gold: #d4a84f;
+        --gold-bright: #f2cf7c;
+        --emerald: #1b7a43;
+        --text-main: #f6f2ea;
+        --text-muted: #9fa9b8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg-shell);
+        color: var(--text-main);
+        font-family: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, sans-serif;
+      }
+
+      .studio-shell {
+        display: grid;
+        grid-template-rows: 56px 1fr;
+        grid-template-columns: 1fr 332px;
+        grid-template-areas:
+          'topbar topbar'
+          'stage sidebar';
+        width: 100vw;
+        height: 100vh;
+      }
+
+      .studio-topbar {
+        grid-area: topbar;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 18px;
+        background: #14181f;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .studio-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .studio-brand-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: rgba(212, 168, 79, 0.14);
+        color: var(--gold-bright);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+      }
+
+      .studio-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text-main);
+      }
+
+      .studio-topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .studio-scale-pill {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        padding: 6px 11px;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .studio-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 36px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: #221316;
+        color: var(--text-main);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 700;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .studio-back-link:hover {
+        background: #36191f;
+        border-color: var(--gold-bright);
+      }
+
+      .studio-stage {
+        grid-area: stage;
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        background: #161a21;
+      }
+
+      .studio-viewport {
+        width: 100%;
+        height: 100%;
+      }
+
+      .studio-overlay-top {
+        position: absolute;
+        top: 14px;
+        left: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+      }
+
+      .studio-hud-chip {
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--bg-surface);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .studio-hud-chip strong {
+        color: var(--gold-bright);
+        font-weight: 700;
+      }
+
+      .studio-view-dock {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        max-width: calc(100% - 32px);
+      }
+
+      .studio-view-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        border-radius: 11px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      }
+
+      .studio-view-btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 7px 13px;
+        border-radius: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background-color 0.14s ease,
+          border-color 0.14s ease,
+          color 0.14s ease;
+      }
+
+      .studio-view-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(212, 168, 79, 0.45);
+      }
+
+      .studio-view-btn.is-active {
+        background: var(--gold);
+        border-color: var(--gold-bright);
+        color: #191005;
+      }
+
+      .studio-view-btn[data-view='reset'] {
+        border-color: rgba(27, 122, 67, 0.55);
+      }
+
+      .studio-view-btn[data-view='reset'].is-active {
+        background: var(--emerald);
+        border-color: #7ee2ab;
+        color: #ffffff;
+      }
+
+      .studio-orbit-hint {
+        font-size: 11.5px;
+        font-weight: 500;
+        color: rgba(226, 232, 240, 0.72);
+        background: rgba(16, 19, 24, 0.78);
+        padding: 4px 10px;
+        border-radius: 6px;
+      }
+
+      .studio-sidebar {
+        grid-area: sidebar;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg-panel);
+        border-left: 1px solid var(--border-subtle);
+        padding: 14px 16px;
+        gap: 12px;
+        min-height: 0;
+        overflow-y: auto;
+      }
+
+      .studio-sidebar-header {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .studio-sidebar-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--gold-bright);
+      }
+
+      .studio-sidebar-sub {
+        margin: 0;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        line-height: 1.4;
+      }
+
+      .studio-panel-section {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+
+      .studio-section-title {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--gold-bright);
+        letter-spacing: 0.02em;
+      }
+
+      .studio-slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .studio-slider-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-main);
+      }
+
+      .studio-slider-val {
+        font-variant-numeric: tabular-nums;
+        color: var(--gold-bright);
+        font-weight: 700;
+      }
+
+      .studio-range {
+        width: 100%;
+        accent-color: var(--gold);
+        cursor: pointer;
+        margin: 0;
+      }
+
+      .studio-toggle-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .studio-panel-btn {
+        appearance: none;
+        width: 100%;
+        min-height: 36px;
+        padding: 7px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          background-color 0.14s ease,
+          border-color 0.14s ease,
+          color 0.14s ease;
+      }
+
+      .studio-panel-btn:hover {
+        background: rgba(255, 255, 255, 0.11);
+        border-color: rgba(212, 168, 79, 0.5);
+      }
+
+      .studio-panel-btn.is-active {
+        background: rgba(27, 122, 67, 0.85);
+        border-color: #7ee2ab;
+        color: #ffffff;
+      }
+
+      .studio-select {
+        width: 100%;
+        min-height: 36px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid rgba(212, 168, 79, 0.34);
+        background: #12161c;
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+
+      .studio-reset-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .studio-panel-btn.is-secondary {
+        border-color: rgba(212, 168, 79, 0.35);
+      }
+
+      .studio-choice-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .studio-choice-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .studio-choice-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 32px;
+        padding: 5px 6px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: center;
+        white-space: nowrap;
+        transition:
+          background-color 0.14s ease,
+          border-color 0.14s ease,
+          color 0.14s ease;
+      }
+
+      .studio-choice-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(212, 168, 79, 0.48);
+      }
+
+      .studio-choice-btn.is-active {
+        background: rgba(212, 168, 79, 0.22);
+        border-color: var(--gold-bright);
+        color: var(--gold-bright);
+      }
+
+      .studio-preset-swatches {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+
+      .studio-preset-swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+      }
+
+      .studio-color-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+
+      .studio-color-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 8px;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-main);
+        cursor: pointer;
+      }
+
+      .studio-color-input {
+        width: 28px;
+        height: 22px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 5px;
+        background: transparent;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .studio-color-input::-webkit-color-swatch-wrapper {
+        padding: 1px;
+      }
+
+      .studio-color-input::-webkit-color-swatch {
+        border: none;
+        border-radius: 3px;
+      }
+
+      .studio-glb-dropzone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        padding: 12px 10px;
+        border-radius: 9px;
+        border: 1.5px dashed rgba(212, 168, 79, 0.48);
+        background: rgba(212, 168, 79, 0.06);
+        color: var(--text-main);
+        font-family: inherit;
+        cursor: pointer;
+        text-align: center;
+        transition:
+          background-color 0.14s ease,
+          border-color 0.14s ease;
+      }
+
+      .studio-glb-dropzone:hover,
+      .studio-glb-dropzone.is-dragover {
+        background: rgba(212, 168, 79, 0.14);
+        border-color: var(--gold-bright);
+      }
+
+      .studio-glb-dropzone strong {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--gold-bright);
+      }
+
+      .studio-glb-dropzone span {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .studio-glb-report {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 8px;
+        background: rgba(16, 19, 24, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .studio-glb-report[hidden] {
+        display: none;
+      }
+
+      .studio-glb-filehead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main);
+      }
+
+      .studio-glb-filename {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .studio-glb-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 1.35;
+      }
+
+      .studio-glb-badge.is-good {
+        background: rgba(27, 122, 67, 0.25);
+        border: 1px solid rgba(126, 226, 171, 0.45);
+        color: #8ceab6;
+      }
+
+      .studio-glb-badge.is-warn {
+        background: rgba(212, 168, 79, 0.2);
+        border: 1px solid rgba(242, 207, 124, 0.45);
+        color: var(--gold-bright);
+      }
+
+      .studio-glb-badge.is-heavy {
+        background: rgba(185, 28, 28, 0.24);
+        border: 1px solid rgba(248, 113, 113, 0.48);
+        color: #fca5a5;
+      }
+
+      .studio-glb-stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 11px;
+      }
+
+      .studio-glb-stat {
+        padding: 5px 7px;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .studio-glb-stat-label {
+        display: block;
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+
+      .studio-glb-stat-val {
+        font-weight: 700;
+        color: var(--text-main);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .studio-glb-check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--text-main);
+        cursor: pointer;
+      }
+
+      .studio-glb-check input {
+        accent-color: var(--gold);
+        cursor: pointer;
+      }
+
+      .studio-glb-bones {
+        max-height: 82px;
+        overflow-y: auto;
+        padding: 6px 8px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 10.5px;
+        line-height: 1.45;
+        color: var(--text-muted);
+        word-break: break-word;
+      }
+
+      .studio-glb-error {
+        margin: 0;
+        padding: 8px 10px;
+        border-radius: 7px;
+        background: rgba(185, 28, 28, 0.24);
+        border: 1px solid rgba(248, 113, 113, 0.5);
+        color: #fecaca;
+        font-size: 11.5px;
+        line-height: 1.4;
+      }
+
+      .studio-glb-error[hidden] {
+        display: none;
+      }
+
+      .studio-glb-anim-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .studio-glb-anim-row[hidden] {
+        display: none;
+      }
+
+      .studio-glb-anim-btn {
+        flex-shrink: 0;
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: rgba(212, 168, 79, 0.16);
+        color: var(--gold-bright);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .studio-fallback {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(16, 19, 24, 0.94);
+        padding: 24px;
+      }
+
+      .studio-fallback[hidden] {
+        display: none;
+      }
+
+      .studio-fallback-card {
+        max-width: 420px;
+        padding: 20px 22px;
+        border-radius: 12px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-strong);
+      }
+
+      .studio-fallback-card h2 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        color: var(--gold-bright);
+      }
+
+      .studio-fallback-card p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-muted);
+        line-height: 1.55;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="studio-shell">
+      <header class="studio-topbar">
+        <div class="studio-brand">
+          <span class="studio-brand-badge">MODEL STUDIO</span>
+          <h1 class="studio-title">สตูดิโอโมเดล 3 มิติ</h1>
+        </div>
+
+        <div class="studio-topbar-right">
+          <span class="studio-scale-pill">สเกลมาตรฐาน: 1 เมตร ≈ 5.6 หน่วย · หลักสูง 175 ซม. (9.8 หน่วย)</span>
+          <a id="studioBackToGameBtn" href="/" class="studio-back-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            กลับเกม
+          </a>
+        </div>
+      </header>
+
+      <main class="studio-stage">
+        <div id="studioViewport" class="studio-viewport" aria-label="พื้นที่แสดงโมเดล 3 มิติ"></div>
+
+        <div class="studio-overlay-top">
+          <div class="studio-hud-chip">
+            มุมมองปัจจุบัน: <strong id="studioActiveViewLabel">รีเซ็ต</strong>
+          </div>
+          <div id="studioHudStats" class="studio-hud-chip">
+            สูง 9.80 หน่วย (175 ซม.) · พื้น y = -4.85 · A-Pose
+          </div>
+        </div>
+
+        <div class="studio-view-dock">
+          <div id="studioViewToolbar" class="studio-view-bar" role="toolbar" aria-label="เลือกมุมกล้อง">
+            <button type="button" class="studio-view-btn" data-view="front">ด้านหน้า</button>
+            <button type="button" class="studio-view-btn" data-view="back">ด้านหลัง</button>
+            <button type="button" class="studio-view-btn" data-view="left">ด้านซ้าย</button>
+            <button type="button" class="studio-view-btn" data-view="right">ด้านขวา</button>
+            <button type="button" class="studio-view-btn" data-view="top">มุมบน</button>
+            <button type="button" class="studio-view-btn" data-view="reset">รีเซ็ต</button>
+          </div>
+          <div class="studio-orbit-hint">
+            เมาส์ซ้าย: หมุนมุมกล้อง · ล้อเมาส์: ซูม · เมาส์ขวา: เลื่อนฉาก · คีย์ 1-5 / R: เปลี่ยนมุมมอง
+          </div>
+        </div>
+
+        <div id="studioWebglFallback" class="studio-fallback" role="alert" hidden>
+          <div class="studio-fallback-card">
+            <h2>ไม่สามารถเริ่มฉาก 3 มิติได้</h2>
+            <p id="studioFallbackReason">กรุณาตรวจสอบว่าเบราว์เซอร์รองรับ WebGL แล้วรีโหลดหน้าอีกครั้ง</p>
+          </div>
+        </div>
+      </main>
+
+      <aside id="studioSidePanel" class="studio-sidebar" aria-label="แผงควบคุมโมเดล">
+        <div class="studio-sidebar-header">
+          <h2 class="studio-sidebar-title">นักสนุกเกอร์ 3 มิติ</h2>
+          <p class="studio-sidebar-sub">นำเข้าไฟล์ .GLB เพื่อตรวจสเปก หรือแต่งโมเดลในสตูดิโอ</p>
+        </div>
+
+        <section class="studio-panel-section" aria-label="นำเข้าและตรวจสอบไฟล์ GLB">
+          <h3 class="studio-section-title">ตรวจไฟล์โมเดล (.GLB / .GLTF)</h3>
+          <input
+            id="studioGlbFileInput"
+            type="file"
+            accept=".glb,.gltf,model/gltf-binary,model/gltf+json"
+            hidden
+          />
+          <button type="button" id="studioGlbPickBtn" class="studio-glb-dropzone">
+            <strong>เลือกไฟล์ .GLB / .GLTF จากเครื่อง</strong>
+            <span>หรือลากไฟล์มาวางที่นี่ / บนฉาก 3 มิติ</span>
+          </button>
+
+          <p id="studioGlbError" class="studio-glb-error" role="alert" hidden></p>
+
+          <div id="studioGlbReportCard" class="studio-glb-report" hidden>
+            <div class="studio-glb-filehead">
+              <span id="studioGlbFileName" class="studio-glb-filename">-</span>
+              <span id="studioGlbFileSize">-</span>
+            </div>
+
+            <div id="studioGlbBudgetBadge" class="studio-glb-badge is-good">-</div>
+            <div id="studioGlbRigStatus" class="studio-glb-badge is-warn">-</div>
+
+            <div class="studio-glb-stats">
+              <div class="studio-glb-stat">
+                <span class="studio-glb-stat-label">โพลีกอน (Triangles)</span>
+                <span id="studioGlbTris" class="studio-glb-stat-val">-</span>
+              </div>
+              <div class="studio-glb-stat">
+                <span class="studio-glb-stat-label">ความสูงต้นฉบับ</span>
+                <span id="studioGlbRawHeight" class="studio-glb-stat-val">-</span>
+              </div>
+              <div class="studio-glb-stat">
+                <span class="studio-glb-stat-label">Mesh / Material</span>
+                <span id="studioGlbMeshMat" class="studio-glb-stat-val">-</span>
+              </div>
+              <div class="studio-glb-stat">
+                <span class="studio-glb-stat-label">Texture / กระดูก</span>
+                <span id="studioGlbTexBone" class="studio-glb-stat-val">-</span>
+              </div>
+            </div>
+
+            <label class="studio-glb-check">
+              <input id="studioGlbAutoScaleToggle" type="checkbox" checked />
+              <span>ปรับความสูงเทียบ 175 ซม. (9.8 หน่วย)</span>
+            </label>
+
+            <div id="studioGlbAnimRow" class="studio-glb-anim-row" hidden>
+              <select id="studioGlbAnimSelect" class="studio-select" aria-label="เลือกแอนิเมชันในไฟล์ GLB"></select>
+              <button type="button" id="studioGlbAnimPlayBtn" class="studio-glb-anim-btn">เล่น</button>
+            </div>
+
+            <div id="studioGlbBoneList" class="studio-glb-bones" hidden></div>
+
+            <button type="button" id="studioClearGlbBtn" class="studio-panel-btn is-secondary">
+              กลับใช้โมเดลในสตูดิโอ
+            </button>
+          </div>
+        </section>
+
+        <section class="studio-panel-section" aria-label="ชุดและสีตัวละคร">
+          <h3 class="studio-section-title">ชุดสำเร็จรูป</h3>
+          <div id="studioOutfitPresetList" class="studio-choice-stack"></div>
+
+          <h3 class="studio-section-title">ทรงผม</h3>
+          <div id="studioHairStyleList" class="studio-choice-grid"></div>
+
+          <h3 class="studio-section-title">ปรับแต่งสี</h3>
+          <div class="studio-color-grid">
+            <label class="studio-color-item">
+              <span>ผิว</span>
+              <input id="studioColorSkin" class="studio-color-input" type="color" value="#dfb396" />
+            </label>
+            <label class="studio-color-item">
+              <span>ผม</span>
+              <input id="studioColorHair" class="studio-color-input" type="color" value="#231b16" />
+            </label>
+            <label class="studio-color-item">
+              <span>เสื้อเชิ้ต</span>
+              <input id="studioColorShirt" class="studio-color-input" type="color" value="#f4f4f0" />
+            </label>
+            <label class="studio-color-item">
+              <span>เสื้อกั๊ก</span>
+              <input id="studioColorWaistcoat" class="studio-color-input" type="color" value="#1d232b" />
+            </label>
+            <label class="studio-color-item">
+              <span>หูกระต่าย</span>
+              <input id="studioColorBowTie" class="studio-color-input" type="color" value="#6d1822" />
+            </label>
+            <label class="studio-color-item">
+              <span>กางเกง</span>
+              <input id="studioColorTrousers" class="studio-color-input" type="color" value="#171a20" />
+            </label>
+            <label class="studio-color-item">
+              <span>รองเท้า</span>
+              <input id="studioColorShoes" class="studio-color-input" type="color" value="#161618" />
+            </label>
+          </div>
+
+          <button type="button" id="studioResetAppearanceBtn" class="studio-panel-btn is-secondary">
+            รีเซ็ตชุดและสี
+          </button>
+        </section>
+
+        <section class="studio-panel-section" aria-label="ปรับสัดส่วนร่างกาย">
+          <h3 class="studio-section-title">สัดส่วนร่างกาย</h3>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>ความสูง</span>
+              <span id="studioHeightValue" class="studio-slider-val">175 ซม.</span>
+            </span>
+            <input id="studioHeightSlider" class="studio-range" type="range" min="150" max="205" step="1" value="175" />
+          </label>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>ความกว้างไหล่</span>
+              <span id="studioShoulderValue" class="studio-slider-val">100%</span>
+            </span>
+            <input id="studioShoulderSlider" class="studio-range" type="range" min="75" max="135" step="1" value="100" />
+          </label>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>ความหนาลำตัว</span>
+              <span id="studioThicknessValue" class="studio-slider-val">100%</span>
+            </span>
+            <input id="studioThicknessSlider" class="studio-range" type="range" min="70" max="145" step="1" value="100" />
+          </label>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>ความยาวแขน</span>
+              <span id="studioArmValue" class="studio-slider-val">100%</span>
+            </span>
+            <input id="studioArmSlider" class="studio-range" type="range" min="75" max="130" step="1" value="100" />
+          </label>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>ความยาวขา</span>
+              <span id="studioLegValue" class="studio-slider-val">100%</span>
+            </span>
+            <input id="studioLegSlider" class="studio-range" type="range" min="75" max="130" step="1" value="100" />
+          </label>
+        </section>
+
+        <section class="studio-panel-section" aria-label="ตัวช่วยแสดงผล">
+          <h3 class="studio-section-title">ตัวช่วยอ้างอิง</h3>
+          <div class="studio-toggle-stack">
+            <button type="button" id="studioSkeletonToggle" class="studio-panel-btn" aria-pressed="false">
+              แสดงโครงกระดูก (Skeleton)
+            </button>
+            <button type="button" id="studioHeightMarkerToggle" class="studio-panel-btn" aria-pressed="false">
+              แสดงหลักวัดความสูง 175 ซม.
+            </button>
+          </div>
+        </section>
+
+        <section class="studio-panel-section" aria-label="ทดสอบการหมุนข้อต่อ">
+          <h3 class="studio-section-title">ทดสอบข้อต่อ</h3>
+
+          <select id="studioJointSelect" class="studio-select" aria-label="เลือกข้อต่อ"></select>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>หมุนแกน X (ก้ม/เงย/งอ)</span>
+              <span id="studioRotXValue" class="studio-slider-val">0°</span>
+            </span>
+            <input id="studioRotXSlider" class="studio-range" type="range" min="-150" max="150" step="1" value="0" />
+          </label>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>หมุนแกน Y (บิดซ้าย/ขวา)</span>
+              <span id="studioRotYValue" class="studio-slider-val">0°</span>
+            </span>
+            <input id="studioRotYSlider" class="studio-range" type="range" min="-150" max="150" step="1" value="0" />
+          </label>
+
+          <label class="studio-slider-row">
+            <span class="studio-slider-head">
+              <span>หมุนแกน Z (กาง/เอียง)</span>
+              <span id="studioRotZValue" class="studio-slider-val">0°</span>
+            </span>
+            <input id="studioRotZSlider" class="studio-range" type="range" min="-150" max="150" step="1" value="0" />
+          </label>
+        </section>
+
+        <div class="studio-reset-grid">
+          <button type="button" id="studioResetPoseBtn" class="studio-panel-btn is-secondary">
+            รีเซ็ตท่าทาง
+          </button>
+          <button type="button" id="studioResetPropsBtn" class="studio-panel-btn is-secondary">
+            รีเซ็ตสัดส่วน
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="/src/studio/main.js"></script>
+  </body>
+</html>

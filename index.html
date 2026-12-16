@@ -27,17 +27,31 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <style>
       :root {
         color-scheme: dark;
-        --bg: #6b1d26;
-        --surface: rgba(34, 10, 14, 0.88);
-        --surface-hover: rgba(54, 16, 22, 0.95);
-        --border: rgba(237, 227, 210, 0.18);
-        --text: #faf7f2;
-        --text-muted: #dfd3c3;
-        --accent: #1e8449;
-        --ivory: #ede3d2;
+        --bg: #120508;
+        --mahogany-950: #16070a;
+        --mahogany-900: #240b10;
+        --mahogany-glass: rgba(20, 6, 9, 0.86);
+        --surface: rgba(22, 7, 10, 0.9);
+        --surface-hover: rgba(44, 14, 19, 0.96);
+        --gold: #d4a84f;
+        --gold-bright: #f4c418;
+        --border: rgba(212, 168, 79, 0.3);
+        --text: #f8f3ea;
+        --text-muted: #cfc2b0;
+        --accent: #1b7a43;
+        --accent-bright: #218f4f;
+        --ivory: #f8f3ea;
+        --font-display: "Playfair Display", "Plus Jakarta Sans", "Noto Sans Thai", serif;
+        --font-ui: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       }
 
       * {
@@ -53,16 +67,20 @@
         overflow: hidden;
         background-color: var(--bg);
         color: var(--text);
-        font-family:
-          "Plus Jakarta Sans",
-          "Noto Sans Thai",
-          system-ui,
-          -apple-system,
-          BlinkMacSystemFont,
-          "Segoe UI",
-          sans-serif;
+        font-family: var(--font-ui);
         -webkit-font-smoothing: antialiased;
         user-select: none;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font-family: inherit;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
       }
 
       #viewport {
@@ -259,8 +277,8 @@
         gap: 7px;
         max-width: calc(100vw - 128px);
         padding: 6px 12px;
-        background: rgba(16, 10, 14, 0.9);
-        border: 1px solid rgba(237, 227, 210, 0.22);
+        background: rgba(20, 6, 9, 0.92);
+        border: 1px solid rgba(212, 168, 79, 0.36);
         border-radius: 8px;
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
         color: var(--ivory);
@@ -858,16 +876,16 @@
         flex-direction: column;
         justify-content: space-between;
         padding:
-          max(28px, env(safe-area-inset-top))
+          max(24px, env(safe-area-inset-top))
           max(28px, env(safe-area-inset-right))
-          max(22px, env(safe-area-inset-bottom))
-          clamp(24px, 5vw, 68px);
+          max(20px, env(safe-area-inset-bottom))
+          clamp(24px, 5vw, 64px);
         background: linear-gradient(
           95deg,
-          rgba(16, 4, 7, 0.92) 0%,
-          rgba(16, 4, 7, 0.78) 32%,
-          rgba(16, 4, 7, 0.28) 58%,
-          rgba(16, 4, 7, 0.04) 100%
+          rgba(16, 4, 7, 0.88) 0%,
+          rgba(16, 4, 7, 0.66) 34%,
+          rgba(16, 4, 7, 0.18) 58%,
+          rgba(16, 4, 7, 0.02) 100%
         );
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -877,18 +895,24 @@
         display: flex;
       }
 
+      body:has(#authWelcomeOverlay:not([hidden])) .title-screen {
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+      }
+
       .title-spacer {
-        height: 8px;
+        height: 4px;
         flex: 0 0 auto;
       }
 
       .title-shell {
         width: 100%;
-        max-width: 430px;
+        max-width: 416px;
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 18px;
+        gap: 16px;
         margin: auto 0;
       }
 
@@ -896,29 +920,30 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        gap: 10px;
+        gap: 8px;
       }
 
       .title-crest-svg {
-        width: min(332px, 84vw);
+        width: min(312px, 82vw);
         height: auto;
         display: block;
         filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.65));
       }
 
       .title-subtitle {
-        font-size: clamp(20px, 2.4vw, 26px);
+        font-family: var(--font-display);
+        font-size: clamp(19px, 2.2vw, 24px);
         font-weight: 700;
-        color: #faf7f2;
+        color: #f8f3ea;
         letter-spacing: 0.01em;
         line-height: 1.25;
         text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
       }
 
       .title-meta {
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 500;
-        color: #dfd3c3;
+        color: #cfc2b0;
         font-variant-numeric: tabular-nums;
         letter-spacing: 0.015em;
         line-height: 1.4;
@@ -929,11 +954,13 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 13px 14px;
-        background: rgba(24, 7, 10, 0.86);
-        border: 1px solid rgba(237, 227, 210, 0.18);
+        padding: 13px 15px;
+        background: linear-gradient(160deg, rgba(28, 9, 13, 0.88) 0%, rgba(16, 5, 8, 0.84) 100%);
+        border: 1px solid rgba(212, 168, 79, 0.34);
         border-radius: 12px;
-        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        box-shadow:
+          inset 0 0 0 1px rgba(244, 196, 24, 0.06),
+          0 16px 36px rgba(0, 0, 0, 0.5);
       }
 
       .title-home-menu {
@@ -944,9 +971,9 @@
       }
 
       .title-home-card-btn {
-        min-height: 56px;
-        padding: 13px 16px;
-        border-radius: 12px;
+        min-height: 54px;
+        padding: 12px 16px;
+        border-radius: 11px;
       }
 
       .title-subview-header {
@@ -959,14 +986,14 @@
 
       .title-back-btn {
         appearance: none;
-        border: 1px solid rgba(237, 227, 210, 0.24);
-        background: rgba(24, 7, 10, 0.78);
-        color: #faf7f2;
-        font-size: 12.5px;
+        border: 1px solid rgba(212, 168, 79, 0.34);
+        background: rgba(24, 7, 10, 0.82);
+        color: #f8f3ea;
+        font-size: 12px;
         font-weight: 700;
-        min-height: 36px;
-        padding: 6px 12px;
-        border-radius: 999px;
+        min-height: 34px;
+        padding: 5px 11px;
+        border-radius: 8px;
         cursor: pointer;
         display: inline-flex;
         align-items: center;
@@ -977,12 +1004,12 @@
       }
 
       .title-back-btn:hover {
-        background: rgba(54, 16, 22, 0.92);
-        border-color: rgba(237, 227, 210, 0.42);
+        background: rgba(54, 16, 22, 0.94);
+        border-color: rgba(244, 196, 24, 0.62);
       }
 
       .title-subview-title {
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 700;
         color: #f4c418;
         letter-spacing: 0.01em;
@@ -995,11 +1022,11 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 13px 14px;
-        background: rgba(24, 7, 10, 0.88);
-        border: 1px solid rgba(237, 227, 210, 0.2);
+        padding: 13px 15px;
+        background: linear-gradient(160deg, rgba(28, 9, 13, 0.9) 0%, rgba(16, 5, 8, 0.86) 100%);
+        border: 1px solid rgba(212, 168, 79, 0.34);
         border-radius: 12px;
-        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
       }
 
       .room-code-bar {
@@ -1467,6 +1494,17 @@
         color: #fef3c7;
       }
 
+      .title-studio-link {
+        display: none;
+        text-decoration: none;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .title-studio-link {
+          display: inline-flex;
+        }
+      }
+
       .title-btn:focus-visible,
       .title-seg-btn:focus-visible {
         outline: 2px solid #faf7f2;
@@ -1567,6 +1605,352 @@
         color: #e6c882;
       }
 
+      /* Dedicated Auth Welcome Overlay (Live 3D Table Behind Mahogany Glass) */
+      .auth-welcome-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding:
+          max(8px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          max(8px, env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+        background: linear-gradient(
+          100deg,
+          rgba(14, 4, 7, 0.72) 0%,
+          rgba(14, 4, 7, 0.44) 52%,
+          rgba(14, 4, 7, 0.22) 100%
+        );
+        overflow-y: auto;
+        animation: authFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @keyframes authFadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .auth-welcome-overlay {
+          animation: none;
+        }
+      }
+      .auth-welcome-overlay[hidden] {
+        display: none !important;
+      }
+      .auth-welcome-card {
+        width: min(690px, 95vw);
+        max-height: calc(100dvh - 16px);
+        display: grid;
+        grid-template-columns: 0.92fr 1.22fr;
+        gap: 20px;
+        background: linear-gradient(160deg, rgba(28, 9, 13, 0.9) 0%, rgba(16, 5, 8, 0.86) 100%);
+        border: 1px solid rgba(212, 168, 79, 0.42);
+        border-radius: 14px;
+        padding: 18px 22px;
+        box-shadow:
+          inset 0 0 0 1px rgba(244, 196, 24, 0.08),
+          0 24px 60px rgba(0, 0, 0, 0.72);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .auth-welcome-left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 8px;
+        border-right: 1px solid rgba(212, 168, 79, 0.22);
+        padding-right: 18px;
+      }
+      .auth-welcome-crest {
+        width: min(210px, 100%);
+        height: auto;
+        display: block;
+      }
+      .auth-welcome-title {
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 700;
+        color: #f4c418;
+        line-height: 1.25;
+      }
+      .auth-welcome-desc {
+        font-size: 12.5px;
+        color: #cfc2b0;
+        line-height: 1.45;
+      }
+      .auth-welcome-perks {
+        font-size: 11px;
+        font-weight: 600;
+        color: #e6c882;
+        letter-spacing: 0.02em;
+        line-height: 1.4;
+      }
+      .auth-welcome-right {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        justify-content: center;
+        min-width: 0;
+      }
+      .auth-tabs-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 4px;
+        background: rgba(10, 3, 5, 0.65);
+        padding: 3px;
+        border-radius: 9px;
+        border: 1px solid rgba(212, 168, 79, 0.24);
+      }
+      .auth-tab-btn {
+        appearance: none;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #cfc2b0;
+        font-size: 12.5px;
+        font-weight: 600;
+        min-height: 34px;
+        border-radius: 7px;
+        cursor: pointer;
+        transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+      }
+      .auth-tab-btn:hover {
+        color: #f8f3ea;
+      }
+      .auth-tab-btn.is-active {
+        background: #1b7a43;
+        color: #ffffff;
+        border-color: rgba(167, 243, 208, 0.55);
+      }
+      .auth-inline-error {
+        padding: 6px 9px;
+        border-radius: 8px;
+        background: rgba(127, 29, 29, 0.45);
+        border: 1px solid rgba(248, 113, 113, 0.52);
+        color: #fecaca;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.35;
+      }
+      .auth-inline-error[hidden] {
+        display: none !important;
+      }
+      .auth-form {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .auth-form[hidden] {
+        display: none !important;
+      }
+      .auth-form-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      .auth-form .title-setup-row {
+        gap: 3px;
+        min-width: 0;
+      }
+      .auth-form .title-setup-label {
+        font-size: 11.5px;
+        color: #dfd3c3;
+      }
+      .auth-input {
+        width: 100%;
+        min-height: 38px;
+        padding: 7px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(212, 168, 79, 0.28);
+        background: rgba(10, 3, 5, 0.62);
+        color: #f8f3ea;
+        font-size: 13.5px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+        text-transform: none;
+        outline: none;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+      }
+      .auth-input::placeholder {
+        color: rgba(207, 194, 176, 0.55);
+        font-weight: 400;
+      }
+      .auth-input:focus {
+        border-color: #f4c418;
+        background: rgba(14, 4, 7, 0.85);
+      }
+      .auth-submit-btn {
+        min-height: 40px;
+        padding: 8px 14px;
+        font-size: 13.5px;
+        justify-content: center;
+        border-radius: 9px;
+      }
+      .auth-quick-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      .auth-admin-btn {
+        min-height: 38px;
+        padding: 7px 10px;
+        font-size: 12.5px;
+        justify-content: center;
+        border-radius: 9px;
+        background: linear-gradient(135deg, rgba(212, 168, 79, 0.24) 0%, rgba(161, 118, 34, 0.2) 100%);
+        border: 1px solid rgba(244, 196, 24, 0.56);
+        color: #fde68a;
+      }
+      .auth-admin-btn:hover {
+        background: linear-gradient(135deg, rgba(212, 168, 79, 0.36) 0%, rgba(180, 134, 42, 0.3) 100%);
+        border-color: rgba(253, 230, 138, 0.85);
+        color: #ffffff;
+      }
+      .auth-guest-btn {
+        min-height: 38px;
+        padding: 7px 10px;
+        font-size: 12.5px;
+        justify-content: center;
+        border-radius: 9px;
+        background: rgba(34, 10, 15, 0.72);
+        border-color: rgba(212, 168, 79, 0.28);
+        color: #ede3d2;
+      }
+      .auth-guest-btn:hover {
+        background: rgba(54, 16, 22, 0.88);
+        border-color: rgba(244, 196, 24, 0.55);
+      }
+      .auth-welcome-divider {
+        display: flex;
+        align-items: center;
+        text-align: center;
+        color: rgba(207, 194, 176, 0.72);
+        font-size: 11px;
+        margin: 0;
+      }
+      .auth-welcome-divider::before,
+      .auth-welcome-divider::after {
+        content: '';
+        flex: 1;
+        border-bottom: 1px solid rgba(212, 168, 79, 0.2);
+      }
+      .auth-welcome-divider::before {
+        margin-right: 8px;
+      }
+      .auth-welcome-divider::after {
+        margin-left: 8px;
+      }
+
+      /* Mobile Landscape Auth Gateway: Zero-Scroll Compact Fit */
+      @media (orientation: landscape) and (max-height: 540px) {
+        .auth-welcome-overlay {
+          padding: 6px 10px;
+        }
+        .auth-welcome-card {
+          width: min(650px, 95vw);
+          max-height: calc(100dvh - 12px);
+          grid-template-columns: 0.86fr 1.28fr;
+          gap: 14px;
+          padding: 11px 16px;
+          border-radius: 12px;
+        }
+        .auth-welcome-left {
+          gap: 5px;
+          padding-right: 12px;
+        }
+        .auth-welcome-crest {
+          width: 152px;
+        }
+        .auth-welcome-title {
+          font-size: 13.5px;
+          line-height: 1.2;
+        }
+        .auth-welcome-desc {
+          font-size: 10.5px;
+          line-height: 1.32;
+        }
+        .auth-welcome-perks {
+          font-size: 10px;
+          line-height: 1.3;
+        }
+        .auth-welcome-right {
+          gap: 5px;
+        }
+        .auth-tabs-row {
+          padding: 2px;
+          border-radius: 8px;
+        }
+        .auth-tab-btn {
+          min-height: 29px;
+          font-size: 11.5px;
+          border-radius: 6px;
+        }
+        .auth-inline-error {
+          padding: 4px 8px;
+          font-size: 10.5px;
+        }
+        .auth-form {
+          gap: 5px;
+        }
+        .auth-form-grid-2 {
+          gap: 6px;
+        }
+        .auth-form .title-setup-row {
+          gap: 2px;
+        }
+        .auth-form .title-setup-label {
+          font-size: 10.5px;
+          line-height: 1.15;
+        }
+        .auth-input {
+          min-height: 31px;
+          padding: 4px 9px;
+          font-size: 12px;
+          border-radius: 7px;
+        }
+        .auth-welcome-right .title-btn.auth-submit-btn,
+        .locker-modal .title-btn.auth-submit-btn {
+          min-height: 34px;
+          padding: 6px 12px;
+          font-size: 12px;
+          border-radius: 8px;
+        }
+        .auth-welcome-divider {
+          font-size: 10px;
+        }
+        .auth-welcome-right .title-btn.auth-admin-btn,
+        .auth-welcome-right .title-btn.auth-guest-btn {
+          min-height: 32px;
+          padding: 5px 8px;
+          font-size: 11.5px;
+          border-radius: 8px;
+        }
+      }
+
+      @media (max-width: 580px) and (orientation: portrait) {
+        .auth-welcome-card {
+          grid-template-columns: 1fr;
+          padding: 14px 16px;
+          gap: 10px;
+        }
+        .auth-welcome-left {
+          border-right: none;
+          border-bottom: 1px solid rgba(212, 168, 79, 0.22);
+          padding-right: 0;
+          padding-bottom: 8px;
+        }
+        .auth-form-grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+
       @media (max-width: 768px) and (orientation: portrait) {
         .title-screen {
           padding:
@@ -1608,19 +1992,9 @@
         .title-setup-row {
           gap: 3px;
         }
-        .title-setup-split {
-          grid-template-columns: 1fr;
-          gap: 6px;
-        }
         .title-seg-btn {
           min-height: 31px;
           font-size: 11.5px;
-        }
-        .app-choice-btn {
-          min-height: 30px;
-          font-size: 11px;
-          padding: 4px 6px;
-          gap: 5px;
         }
         .title-actions,
         .title-actions-primary-row {
@@ -1647,7 +2021,7 @@
         }
       }
 
-      /* Mobile Landscape App Mode Title Screen: Compact Card + Top-Right Utilities + Single Thumb CTA */
+      /* Mobile Landscape App Mode Title Screen: 3-Zone Layout (Left Modes, Top-Right Account, Bottom-Right Utilities) */
       @media (orientation: landscape) and (max-height: 540px) {
         .title-screen {
           padding:
@@ -1657,10 +2031,10 @@
             max(14px, env(safe-area-inset-left));
           background: linear-gradient(
             92deg,
-            rgba(16, 4, 7, 0.92) 0%,
-            rgba(16, 4, 7, 0.74) 37%,
-            rgba(16, 4, 7, 0.14) 52%,
-            rgba(16, 4, 7, 0.04) 100%
+            rgba(16, 4, 7, 0.88) 0%,
+            rgba(16, 4, 7, 0.68) 36%,
+            rgba(16, 4, 7, 0.12) 52%,
+            rgba(16, 4, 7, 0.02) 100%
           );
           overflow: hidden;
           justify-content: stretch;
@@ -1676,10 +2050,10 @@
           height: 100%;
           margin: 0;
           display: grid;
-          grid-template-columns: minmax(292px, 40%) minmax(0, 1fr);
+          grid-template-columns: minmax(272px, 38%) minmax(0, 1fr);
           grid-template-rows: auto minmax(0, 1fr) auto;
           grid-template-areas:
-            'lockup utilities'
+            'lockup account'
             'setup showcase'
             'setup actions';
           column-gap: 16px;
@@ -1687,10 +2061,11 @@
           align-items: start;
         }
         .title-screen[data-title-view='home'] .title-shell {
-          grid-template-rows: auto minmax(0, 1fr);
+          grid-template-rows: auto minmax(0, 1fr) auto;
           grid-template-areas:
-            'lockup utilities'
-            'setup showcase';
+            'lockup account'
+            'setup showcase'
+            'setup utilities';
           align-items: center;
         }
         .title-screen:not([data-title-view='home']) .title-lockup {
@@ -1706,24 +2081,24 @@
         .title-lockup {
           grid-area: lockup;
           align-self: start;
-          gap: 1px;
+          gap: 2px;
         }
         .title-crest-svg {
-          width: 164px;
+          width: 160px;
         }
         .title-subtitle {
-          font-size: 12.5px;
+          font-size: 12px;
           line-height: 1.15;
         }
         .title-home-menu,
         .title-play-hub {
           grid-area: setup;
           align-self: center;
-          gap: 10px;
+          gap: 9px;
         }
         .title-home-card-btn {
-          min-height: 58px;
-          padding: 12px 16px;
+          min-height: 52px;
+          padding: 10px 14px;
         }
         .title-subview-header {
           grid-area: subhead;
@@ -1733,15 +2108,15 @@
           grid-area: setup;
           align-self: center;
           justify-content: flex-start;
-          padding: 9px 10px;
-          gap: 7px;
+          padding: 10px 12px;
+          gap: 8px;
           border-radius: 11px;
         }
         .title-waiting-card,
         .title-join-card {
           grid-area: setup;
           align-self: center;
-          padding: 10px 11px;
+          padding: 10px 12px;
           gap: 8px;
         }
         .room-slot {
@@ -1762,85 +2137,56 @@
           gap: 5px;
         }
         .title-seg-btn {
-          min-height: 33px;
+          min-height: 32px;
           padding: 4px 6px;
           font-size: 11.5px;
-        }
-        .title-setup-split {
-          grid-template-columns: 1fr;
-          gap: 7px;
-        }
-        .title-setup-split > * {
-          min-width: 0;
-        }
-        .title-swatch-row {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 5px;
-        }
-        .title-cue-row {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 4px;
-        }
-        .app-choice-btn {
-          min-height: 34px;
-          padding: 4px 5px;
-          font-size: 10.5px;
-          gap: 4px;
-        }
-        .app-swatch-dot {
-          width: 9px;
-          height: 9px;
-        }
-        .app-cue-bar {
-          width: 10px;
-          height: 4px;
         }
         .title-actions {
           display: contents;
         }
         .title-actions-secondary-row {
           grid-area: utilities;
-          align-self: start;
+          align-self: end;
           justify-self: end;
           width: auto;
           max-width: 100%;
           display: inline-flex;
-          flex-wrap: wrap;
+          flex-wrap: nowrap;
           justify-content: flex-end;
           align-items: center;
-          gap: 5px;
+          gap: 6px;
         }
         .title-actions-secondary-row .title-btn {
           width: auto;
-          min-height: 32px;
-          padding: 5px 9px;
+          min-height: 33px;
+          padding: 5px 10px;
           font-size: 11px;
-          border-radius: 999px;
-          gap: 4px;
-          background: rgba(24, 7, 10, 0.9);
-          border-color: rgba(237, 227, 210, 0.22);
+          border-radius: 9px;
+          gap: 5px;
+          background: rgba(24, 7, 10, 0.88);
+          border-color: rgba(212, 168, 79, 0.34);
         }
         .title-actions-primary-row {
           grid-area: actions;
           align-self: end;
           justify-self: end;
-          width: min(270px, 100%);
+          width: min(260px, 100%);
           display: grid;
           grid-template-columns: 1fr;
           gap: 0;
         }
         .title-btn {
-          min-height: 50px;
-          padding: 10px 16px;
-          font-size: 14.5px;
-          border-radius: 12px;
+          min-height: 46px;
+          padding: 9px 14px;
+          font-size: 13.5px;
+          border-radius: 10px;
           gap: 8px;
         }
         .title-btn-main {
           gap: 7px;
         }
         .title-btn-sub {
-          font-size: 11.5px;
+          font-size: 11px;
         }
       }
 
@@ -1991,11 +2337,11 @@
         align-items: center;
         gap: 3px;
         padding: 2px 4px;
-        background: rgba(12, 22, 32, 0.88);
-        border: 1px solid rgba(77, 212, 172, 0.34);
-        border-radius: 5px;
+        background: rgba(20, 6, 9, 0.9);
+        border: 1px solid rgba(212, 168, 79, 0.34);
+        border-radius: 7px;
         pointer-events: auto;
-        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
       }
 
       body.is-play-mode.is-ai-mode .ai-diff-row {
@@ -2010,7 +2356,7 @@
         font-size: 10.5px;
         font-weight: 800;
         letter-spacing: 0.04em;
-        color: #6ee7b7;
+        color: #d4a84f;
         padding: 0 5px 0 4px;
         white-space: nowrap;
       }
@@ -2019,12 +2365,12 @@
         appearance: none;
         border: 1px solid transparent;
         background: transparent;
-        color: rgba(226, 232, 240, 0.78);
+        color: rgba(237, 227, 210, 0.78);
         font-size: 11px;
         font-weight: 700;
         padding: 3px 9px;
         min-height: 24px;
-        border-radius: 4px;
+        border-radius: 5px;
         cursor: pointer;
         white-space: nowrap;
         -webkit-tap-highlight-color: transparent;
@@ -2032,14 +2378,14 @@
       }
 
       .ai-diff-btn:hover {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.08);
+        color: #f8f3ea;
+        background: rgba(212, 168, 79, 0.14);
       }
 
       .ai-diff-btn.is-active {
-        background: #4dd4ac;
-        border-color: rgba(209, 250, 229, 0.7);
-        color: #062116;
+        background: #1b7a43;
+        border-color: rgba(167, 243, 208, 0.65);
+        color: #ffffff;
       }
 
       .ai-diff-btn:focus-visible {
@@ -2052,9 +2398,9 @@
         align-items: center;
         gap: 6px;
         padding: 2px 10px;
-        background: rgba(14, 18, 28, 0.78);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 4px;
+        background: rgba(20, 6, 9, 0.88);
+        border: 1px solid rgba(212, 168, 79, 0.3);
+        border-radius: 6px;
         color: var(--ivory);
         font-size: 11.5px;
         font-weight: 500;
@@ -2068,7 +2414,7 @@
       .broadcast-target-row.is-free-ball,
       .score-target-row.is-free-ball {
         border-color: rgba(244, 196, 24, 0.72);
-        background: rgba(48, 34, 6, 0.9);
+        background: rgba(48, 34, 6, 0.92);
         color: #fde68a;
       }
 
@@ -2082,11 +2428,11 @@
         align-items: stretch;
         gap: 0;
         pointer-events: auto;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        border-radius: 4px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
+        border: 1px solid rgba(212, 168, 79, 0.42);
+        border-radius: 7px;
         overflow: visible;
-        background: #131b2e;
+        background: #17070a;
       }
 
       .bc-seat-slot {
@@ -2096,7 +2442,7 @@
       }
 
       .bc-seat-slot + .bc-seat-slot {
-        border-left: 1px solid rgba(255, 255, 255, 0.14);
+        border-left: 1px solid rgba(212, 168, 79, 0.24);
       }
 
       .bc-break-banner {
@@ -2107,11 +2453,11 @@
         display: inline-flex;
         align-items: center;
         gap: 7px;
-        padding: 3px 5px 3px 9px;
-        background: rgba(11, 15, 23, 0.94);
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        padding: 3px 6px 3px 9px;
+        background: rgba(20, 6, 9, 0.94);
+        border: 1px solid rgba(212, 168, 79, 0.38);
         border-radius: 6px;
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.52);
         white-space: nowrap;
         pointer-events: none;
       }
@@ -2124,7 +2470,7 @@
       .bc-break-text {
         font-size: 11.5px;
         font-weight: 700;
-        color: #f8fafc;
+        color: #f8f3ea;
         font-variant-numeric: tabular-nums;
       }
 
@@ -2138,8 +2484,9 @@
         align-items: center;
         gap: 3px;
         padding: 2px 5px;
-        background: #ffffff;
-        border-radius: 999px;
+        background: rgba(248, 243, 234, 0.12);
+        border: 1px solid rgba(212, 168, 79, 0.28);
+        border-radius: 5px;
       }
 
       .bc-break-ball {
@@ -2169,8 +2516,8 @@
         display: flex;
         align-items: stretch;
         height: 36px;
-        background: #132140;
-        color: #e2e8f4;
+        background: #210a0f;
+        color: #e6dccf;
         cursor: pointer;
         text-align: left;
         -webkit-tap-highlight-color: transparent;
@@ -2182,12 +2529,12 @@
       }
 
       .bc-seat.is-active {
-        background: #183066;
+        background: linear-gradient(180deg, #175c33 0%, #114426 100%);
         color: #ffffff;
       }
 
       .bc-seat + .bc-seat {
-        border-left: 1px solid rgba(255, 255, 255, 0.14);
+        border-left: 1px solid rgba(212, 168, 79, 0.22);
       }
 
       .bc-seat:focus-visible {
@@ -2201,8 +2548,8 @@
         justify-content: center;
         width: 16px;
         flex-shrink: 0;
-        background: rgba(8, 12, 22, 0.85);
-        color: rgba(255, 255, 255, 0.14);
+        background: rgba(12, 4, 6, 0.85);
+        color: rgba(237, 227, 210, 0.22);
         font-size: 11px;
         line-height: 1;
       }
@@ -2215,7 +2562,7 @@
         width: 36px;
         height: 36px;
         flex-shrink: 0;
-        background: #0e1628;
+        background: #140508;
         overflow: hidden;
         display: flex;
         align-items: center;
@@ -2255,7 +2602,7 @@
         font-size: 9.5px;
         font-weight: 700;
         letter-spacing: 0.03em;
-        color: #6ee7b7;
+        color: #f4c418;
         flex-shrink: 0;
       }
 
@@ -2265,12 +2612,12 @@
         justify-content: center;
         min-width: 20px;
         padding: 0 5px;
-        background: rgba(8, 12, 22, 0.72);
+        background: rgba(12, 4, 6, 0.72);
         color: #f6d57a;
         font-size: 11px;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
-        border-left: 1px solid rgba(255, 255, 255, 0.1);
+        border-left: 1px solid rgba(212, 168, 79, 0.2);
       }
 
       .bc-score-box {
@@ -2279,8 +2626,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #dce3ee;
-        color: #141d2e;
+        background: #e9dfd1;
+        color: #1a090d;
         font-size: 15px;
         font-weight: 800;
         font-variant-numeric: tabular-nums;
@@ -2289,7 +2636,7 @@
 
       .bc-seat.is-active .bc-score-box {
         background: #f4c418;
-        color: #161006;
+        color: #16070a;
       }
 
       .bc-center-stack {
@@ -2299,9 +2646,9 @@
         flex-direction: column;
         align-items: stretch;
         justify-content: stretch;
-        background: #141923;
-        border-left: 1px solid rgba(255, 255, 255, 0.14);
-        border-right: 1px solid rgba(255, 255, 255, 0.14);
+        background: #140508;
+        border-left: 1px solid rgba(212, 168, 79, 0.28);
+        border-right: 1px solid rgba(212, 168, 79, 0.28);
         flex-shrink: 0;
       }
 
@@ -2312,18 +2659,18 @@
         align-items: center;
         justify-content: center;
         gap: 3px;
-        background: #0d1320;
-        color: #e2e8f0;
+        background: #0e0306;
+        color: #e6dccf;
         font-size: 10.5px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         line-height: 1;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        border-bottom: 1px solid rgba(212, 168, 79, 0.22);
         white-space: nowrap;
       }
 
       .bc-fw-num {
-        color: #faf7f2;
+        color: #f8f3ea;
         font-weight: 800;
       }
 
@@ -2339,8 +2686,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #1d222d;
-        color: #f8fafc;
+        background: #1f0a0f;
+        color: #f8f3ea;
         font-size: 12.5px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
@@ -2354,7 +2701,7 @@
       }
 
       .bc-clock.is-critical {
-        background: #5c161c;
+        background: #6b141a;
         color: #fecaca;
       }
 
@@ -2383,7 +2730,7 @@
         position: fixed;
         inset: 0;
         z-index: 27;
-        background: rgba(8, 5, 10, 0.34);
+        background: rgba(8, 3, 5, 0.56);
       }
 
       .player-popover-backdrop[hidden],
@@ -2401,11 +2748,11 @@
         max-height: calc(100vh - 118px);
         overflow-y: auto;
         padding: 12px 14px;
-        background: rgba(19, 25, 42, 0.96);
-        border: 1px solid rgba(236, 206, 146, 0.34);
+        background: rgba(23, 7, 10, 0.96);
+        border: 1px solid rgba(212, 168, 79, 0.42);
         border-radius: 12px;
-        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
-        color: #f8fafc;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.68);
+        color: #f8f3ea;
         display: flex;
         flex-direction: column;
         gap: 9px;
@@ -2553,10 +2900,10 @@
         width: 100%;
         min-height: 36px;
         padding: 6px 10px;
-        background: rgba(10, 14, 26, 0.85);
-        border: 1px solid rgba(255, 255, 255, 0.22);
-        border-radius: 6px;
-        color: #ffffff;
+        background: rgba(12, 4, 6, 0.85);
+        border: 1px solid rgba(212, 168, 79, 0.28);
+        border-radius: 7px;
+        color: #f8f3ea;
         font-size: 13px;
         font-weight: 600;
       }
@@ -2575,9 +2922,9 @@
       .pp-avatar-btn {
         appearance: none;
         padding: 3px;
-        border: 2px solid rgba(255, 255, 255, 0.14);
+        border: 2px solid rgba(212, 168, 79, 0.2);
         border-radius: 8px;
-        background: #0d1324;
+        background: #140508;
         height: 48px;
         cursor: pointer;
         display: flex;
@@ -2784,7 +3131,7 @@
         border-radius: 6px;
         overflow: hidden;
         flex-shrink: 0;
-        background: #0e1628;
+        background: #1a070b;
       }
 
       .fs-avatar svg {
@@ -3006,8 +3353,8 @@
       .stats-ai-card {
         padding: 8px;
         border-radius: 8px;
-        background: rgba(14, 24, 34, 0.78);
-        border: 1px solid rgba(77, 212, 172, 0.24);
+        background: rgba(27, 122, 67, 0.14);
+        border: 1px solid rgba(212, 168, 79, 0.26);
         display: flex;
         flex-direction: column;
         gap: 2px;
@@ -3017,18 +3364,18 @@
       .stats-ai-name {
         font-size: 11.5px;
         font-weight: 700;
-        color: #6ee7b7;
+        color: #f4c418;
       }
 
       .stats-ai-record {
         font-size: 14px;
         font-weight: 800;
-        color: #ffffff;
+        color: #f8f3ea;
       }
 
       .stats-ai-rate {
         font-size: 11px;
-        color: rgba(226, 232, 240, 0.78);
+        color: rgba(237, 227, 210, 0.78);
       }
 
       .stats-lb-head,
@@ -4040,16 +4387,30 @@
         }
       }
 
-      /* Title Account Bar + Official Google Sign-In Button */
+      /* Title Account Bar (Top-Right Showcase Profile Zone) */
       .title-account-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 10px;
         padding: 8px 12px;
-        border-radius: 12px;
-        background: rgba(24, 9, 13, 0.92);
-        border: 1px solid rgba(212, 168, 79, 0.28);
+        border-radius: 11px;
+        background: linear-gradient(160deg, rgba(28, 9, 13, 0.9) 0%, rgba(16, 5, 8, 0.86) 100%);
+        border: 1px solid rgba(212, 168, 79, 0.36);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      }
+
+      @media (min-width: 769px) and (min-height: 541px) {
+        .title-account-bar {
+          position: fixed;
+          top: max(22px, env(safe-area-inset-top));
+          right: max(28px, env(safe-area-inset-right));
+          z-index: 32;
+          max-width: min(430px, 48vw);
+        }
+        .title-screen:not([data-title-view='home']) .title-account-bar {
+          display: none;
+        }
       }
 
       .title-account-meta {
@@ -4065,7 +4426,7 @@
         gap: 8px;
         font-size: 13px;
         font-weight: 700;
-        color: #faf7f2;
+        color: #f8f3ea;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -4073,7 +4434,7 @@
 
       .title-account-sub {
         font-size: 11.5px;
-        color: rgba(237, 227, 210, 0.74);
+        color: #cfc2b0;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
         overflow: hidden;
@@ -4089,95 +4450,36 @@
 
       .title-mini-btn {
         appearance: none;
-        min-height: 36px;
-        padding: 6px 11px;
-        border-radius: 9px;
-        border: 1px solid rgba(212, 168, 79, 0.42);
-        background: rgba(212, 168, 79, 0.14);
+        min-height: 34px;
+        padding: 5px 11px;
+        border-radius: 8px;
+        border: 1px solid rgba(212, 168, 79, 0.44);
+        background: rgba(212, 168, 79, 0.16);
         color: #fde68a;
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
       }
 
       .title-mini-btn:hover {
-        background: rgba(212, 168, 79, 0.24);
-      }
-
-      /* Official Sign in with Google Button */
-      .gsi-material-button {
-        -moz-user-select: none;
-        -webkit-user-select: none;
-        user-select: none;
-        appearance: none;
-        background-color: #ffffff;
-        border: 1px solid #747775;
-        border-radius: 8px;
-        box-sizing: border-box;
-        color: #1f1f1f;
-        cursor: pointer;
-        font-family: 'Plus Jakarta Sans', 'Roboto', arial, sans-serif;
-        font-size: 13px;
-        font-weight: 600;
-        height: 36px;
-        letter-spacing: 0.2px;
-        outline: none;
-        overflow: hidden;
-        padding: 0 12px;
-        position: relative;
-        text-align: center;
-        vertical-align: middle;
-        white-space: nowrap;
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        transition: background-color 0.18s ease, box-shadow 0.18s ease;
-      }
-
-      .gsi-material-button:hover {
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      }
-
-      .gsi-material-button:disabled {
-        cursor: wait;
-        opacity: 0.68;
-      }
-
-      .gsi-material-button .gsi-material-button-content-wrapper {
-        display: flex;
-        align-items: center;
-        flex-direction: row;
-        gap: 8px;
-        height: 100%;
-      }
-
-      .gsi-material-button .gsi-material-button-icon {
-        width: 18px;
-        height: 18px;
-        min-width: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .gsi-material-button .gsi-material-button-contents {
-        font-weight: 600;
-        white-space: nowrap;
+        background: rgba(212, 168, 79, 0.28);
+        border-color: rgba(244, 196, 24, 0.72);
       }
 
       @media (orientation: landscape) and (max-height: 540px) {
         .title-account-bar {
-          grid-area: showcase;
-          align-self: end;
+          grid-area: account;
+          align-self: start;
           justify-self: end;
           position: relative;
           z-index: 2;
-          padding: 6px 9px;
+          padding: 5px 9px;
           gap: 8px;
           max-width: 100%;
+          border-radius: 10px;
         }
         .title-screen:not([data-title-view='home']) .title-account-bar {
           display: none;
@@ -4188,14 +4490,10 @@
         .title-account-sub {
           font-size: 10.5px;
         }
-        .gsi-material-button {
-          height: 32px;
-          padding: 0 9px;
-          font-size: 11.5px;
-        }
-        .title-mini-btn {
-          min-height: 32px;
-          padding: 4px 8px;
+        .title-mini-btn,
+        .title-account-auth-btn {
+          min-height: 30px;
+          padding: 4px 9px;
           font-size: 11px;
         }
       }
@@ -4219,19 +4517,59 @@
         top: 50%;
         transform: translate(-50%, -50%);
         z-index: 45;
-        width: min(620px, calc(100vw - 24px));
-        max-height: calc(100dvh - 24px);
+        width: min(640px, calc(100vw - 24px));
+        max-height: calc(100dvh - 20px);
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding: 18px 20px 16px;
-        background: rgba(23, 7, 10, 0.98);
+        padding: 16px 20px;
+        background: linear-gradient(160deg, rgba(26, 8, 12, 0.98) 0%, rgba(16, 5, 8, 0.98) 100%);
         border: 1px solid rgba(212, 168, 79, 0.46);
-        border-radius: 16px;
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
-        color: #faf7f2;
+        border-radius: 14px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+        color: #f8f3ea;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 11px;
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        .locker-modal {
+          width: min(720px, calc(100vw - 24px));
+          max-height: calc(100dvh - 14px);
+          padding: 11px 16px;
+          gap: 8px;
+        }
+        .locker-modal .stats-title {
+          font-size: 15.5px;
+        }
+        .locker-panel {
+          gap: 8px;
+        }
+        .locker-wallet-strip {
+          padding: 7px 10px;
+          font-size: 12px;
+        }
+        .locker-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 7px;
+        }
+        .locker-grid.is-two-col {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .locker-card {
+          padding: 8px 9px;
+          gap: 6px;
+        }
+        .locker-card-name {
+          font-size: 11.5px;
+        }
+        .locker-card-desc {
+          font-size: 10.5px;
+          line-height: 1.3;
+        }
+        .locker-card-btn {
+          min-height: 30px;
+          font-size: 11px;
+        }
       }
 
       .locker-tabs {
@@ -4336,7 +4674,7 @@
       .locker-swatch.is-cue {
         width: 32px;
         height: 12px;
-        border-radius: 999px;
+        border-radius: 4px;
       }
 
       .locker-card-name {
@@ -4559,7 +4897,7 @@
       class="top-left-menu-dropdown"
       role="menu"
       hidden
-      style="position:fixed;top:calc(env(safe-area-inset-top, 0px) + 58px);left:calc(env(safe-area-inset-left, 0px) + 14px);z-index:45;display:none;flex-direction:column;gap:6px;min-width:168px;padding:8px;border-radius:12px;background:rgba(18,12,14,0.96);border:1px solid rgba(255,255,255,0.14);box-shadow:0 10px 28px rgba(0,0,0,0.45);"
+      style="position:fixed;top:calc(env(safe-area-inset-top, 0px) + 58px);left:calc(env(safe-area-inset-left, 0px) + 14px);z-index:45;display:none;flex-direction:column;gap:6px;min-width:168px;padding:8px;border-radius:12px;background:rgba(22,7,10,0.96);border:1px solid rgba(212,168,79,0.34);box-shadow:0 10px 28px rgba(0,0,0,0.55);"
     >
       <button
         type="button"
@@ -4652,6 +4990,85 @@
       </div>
     </div>
 
+    <div id="authWelcomeOverlay" class="auth-welcome-overlay" role="dialog" aria-modal="true" aria-label="หน้าเข้าสู่ระบบและสมัครสมาชิก" hidden>
+      <div class="auth-welcome-card">
+        <div class="auth-welcome-left">
+          <svg
+            class="auth-welcome-crest"
+            viewBox="0 0 340 68"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            role="img"
+            aria-label="ROYAL SNOOKER 3D"
+          >
+            <g transform="translate(2, 4)">
+              <rect x="2" y="2" width="56" height="56" rx="12" fill="#170609" stroke="#d4a84f" stroke-width="2" />
+              <line x1="12" y1="48" x2="48" y2="12" stroke="#d4a84f" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="48" y1="48" x2="12" y2="12" stroke="#ede3d2" stroke-width="2.2" stroke-linecap="round" opacity="0.88" />
+              <circle cx="30" cy="20" r="5" fill="#c92b24" stroke="#f9e6c4" stroke-width="1.2" />
+              <circle cx="24" cy="30" r="5" fill="#c92b24" stroke="#f9e6c4" stroke-width="1.2" />
+              <circle cx="36" cy="30" r="5" fill="#c92b24" stroke="#f9e6c4" stroke-width="1.2" />
+              <circle cx="30" cy="40" r="5.3" fill="#faf7f2" stroke="#1b7a43" stroke-width="1.4" />
+            </g>
+            <text x="72" y="29" fill="#d4a84f" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800" letter-spacing="4">ROYAL SNOOKER</text>
+            <text x="72" y="55" fill="#faf7f2" font-family="Plus Jakarta Sans, Noto Sans Thai, sans-serif" font-size="25" font-weight="800" letter-spacing="0.5">CHAMPIONSHIP 3D</text>
+          </svg>
+          <h2 class="auth-welcome-title">Royal Championship Club</h2>
+          <p class="auth-welcome-desc">เข้าสู่ระบบหรือสร้างบัญชีเพื่อสะสมเหรียญ ปลดล็อกไม้คิวระดับโปร และบันทึกสถิติตลอดกาล หรือเข้าเล่นทันทีในโหมด Guest</p>
+          <p class="auth-welcome-perks">บันทึกสถิติ High Break · ปลดล็อกคลังไอเทม · เล่นได้ทั้งห้องเพื่อน &amp; AI</p>
+        </div>
+
+        <div class="auth-welcome-right">
+          <div class="auth-tabs-row" role="tablist" aria-label="เลือกเข้าสู่ระบบหรือสร้างบัญชี">
+            <button type="button" id="welcomeTabLoginBtn" class="auth-tab-btn is-active" role="tab" aria-selected="true">เข้าสู่ระบบ</button>
+            <button type="button" id="welcomeTabRegisterBtn" class="auth-tab-btn" role="tab" aria-selected="false">สร้างบัญชีใหม่</button>
+          </div>
+
+          <div id="welcomeAuthError" class="auth-inline-error" role="alert" hidden></div>
+
+          <form id="welcomeLoginForm" class="auth-form" novalidate>
+            <div class="title-setup-row">
+              <label class="title-setup-label" for="welcomeLoginUserId">User ID</label>
+              <input id="welcomeLoginUserId" class="auth-input" type="text" placeholder="ระบุ User ID ของคุณ" autocomplete="username" />
+            </div>
+            <div class="title-setup-row">
+              <label class="title-setup-label" for="welcomeLoginPassword">รหัสผ่าน</label>
+              <input id="welcomeLoginPassword" class="auth-input" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" />
+            </div>
+            <button type="submit" class="title-btn title-btn-primary auth-submit-btn">เข้าสู่ระบบ</button>
+          </form>
+
+          <form id="welcomeRegisterForm" class="auth-form" hidden novalidate>
+            <div class="auth-form-grid-2">
+              <div class="title-setup-row">
+                <label class="title-setup-label" for="welcomeRegName">ชื่อผู้เล่น (Name)</label>
+                <input id="welcomeRegName" class="auth-input" type="text" placeholder="เช่น พี่โต้ง" autocomplete="name" />
+              </div>
+              <div class="title-setup-row">
+                <label class="title-setup-label" for="welcomeRegUserId">User ID</label>
+                <input id="welcomeRegUserId" class="auth-input" type="text" placeholder="เช่น tong99" autocomplete="username" />
+              </div>
+            </div>
+            <div class="title-setup-row">
+              <label class="title-setup-label" for="welcomeRegPassword">รหัสผ่าน</label>
+              <input id="welcomeRegPassword" class="auth-input" type="password" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 4 ตัวอักษร)" autocomplete="new-password" />
+            </div>
+            <button type="submit" class="title-btn title-btn-primary auth-submit-btn">สร้างบัญชี &amp; เริ่มเล่น</button>
+          </form>
+
+          <div class="auth-welcome-divider"><span>หรือ</span></div>
+          <div class="auth-quick-actions">
+            <button type="button" id="welcomeAdminBtn" class="title-btn auth-admin-btn">
+              เข้าเล่น (Admin)
+            </button>
+            <button type="button" id="welcomeGuestBtn" class="title-btn auth-guest-btn">
+              โหมด Guest
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <main id="titleScreen" class="title-screen" data-title-view="home" data-lobby-mode="local" aria-label="เมนูหลักก่อนเริ่มเกม">
       <div class="title-spacer" aria-hidden="true"></div>
       <section class="title-shell">
@@ -4705,26 +5122,14 @@
             <div class="title-account-name-row">
               <span id="titleAccountName">ผู้เล่นทั่วไป (Guest)</span>
             </div>
-            <div id="titleAccountSub" class="title-account-sub">300 เหรียญ · ยังไม่ได้เชื่อม Google Sheet</div>
+            <div id="titleAccountSub" class="title-account-sub">300 เหรียญ · โหมด Guest</div>
           </div>
           <div class="title-account-actions">
-            <button type="button" id="titleGoogleSignInBtn" class="gsi-material-button">
-              <div class="gsi-material-button-state"></div>
-              <div class="gsi-material-button-content-wrapper">
-                <div class="gsi-material-button-icon">
-                  <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
-                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                    <path fill="none" d="M0 0h48v48H0z"></path>
-                  </svg>
-                </div>
-                <span class="gsi-material-button-contents">Sign in with Google</span>
-              </div>
+            <button type="button" id="titleOpenAuthModalBtn" class="title-mini-btn title-account-auth-btn">
+              เข้าสู่ระบบ / สมัครสมาชิก
             </button>
             <button type="button" id="titleAccountManageBtn" class="title-mini-btn" hidden>
-              บัญชี &amp; Sheet
+              บัญชีผู้เล่น
             </button>
           </div>
         </div>
@@ -4753,6 +5158,19 @@
             </span>
             <span id="titleHomeAiMeta" class="title-btn-sub">แข่งกับ AI</span>
           </button>
+
+          <a id="titleGoStudioLink" href="/studio.html" class="title-btn title-btn-secondary title-home-card-btn title-studio-link">
+            <span class="title-btn-main">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                <path d="M12 12l8-4.5" />
+                <path d="M12 12v9" />
+                <path d="M12 12L4 7.5" />
+              </svg>
+              สตูดิโอโมเดล
+            </span>
+            <span class="title-btn-sub">3D Studio (Desktop)</span>
+          </a>
         </div>
 
         <div id="titleSubviewHeader" class="title-subview-header">
@@ -4789,39 +5207,6 @@
               <button type="button" class="title-seg-btn" data-best-of="1" aria-pressed="false">1 เฟรม</button>
               <button type="button" class="title-seg-btn is-active" data-best-of="3" aria-pressed="true">Best of 3</button>
               <button type="button" class="title-seg-btn" data-best-of="5" aria-pressed="false">Best of 5</button>
-            </div>
-          </div>
-          <div class="title-setup-split">
-            <div class="title-setup-row">
-              <span class="title-setup-label">ผ้าสักหลาด</span>
-              <div class="title-swatch-row" role="group" aria-label="เลือกสีผ้าสักหลาด">
-                <button type="button" class="app-choice-btn is-active" data-cloth-theme="tournament-green" aria-pressed="true">
-                  <span class="app-swatch-dot" style="background:#137a2b" aria-hidden="true"></span>เขียว
-                </button>
-                <button type="button" class="app-choice-btn" data-cloth-theme="royal-blue" aria-pressed="false">
-                  <span class="app-swatch-dot" style="background:#1d5bb8" aria-hidden="true"></span>น้ำเงิน
-                </button>
-                <button type="button" class="app-choice-btn" data-cloth-theme="wine-red" aria-pressed="false">
-                  <span class="app-swatch-dot" style="background:#8b1d2c" aria-hidden="true"></span>แดงไวน์
-                </button>
-              </div>
-            </div>
-            <div class="title-setup-row">
-              <span class="title-setup-label">ลายไม้คิว</span>
-              <div class="title-cue-row" role="group" aria-label="เลือกลายไม้คิว">
-                <button type="button" class="app-choice-btn is-active" data-cue-style="classic-ash" aria-pressed="true">
-                  <span class="app-cue-bar" style="background:linear-gradient(90deg,#d8be92 55%,#4f1b0d 100%)" aria-hidden="true"></span>แอช
-                </button>
-                <button type="button" class="app-choice-btn" data-cue-style="obsidian-maple" aria-pressed="false">
-                  <span class="app-cue-bar" style="background:linear-gradient(90deg,#383e4a 55%,#dc2626 100%)" aria-hidden="true"></span>เมเปิลดำ
-                </button>
-                <button type="button" class="app-choice-btn" data-cue-style="golden-rosewood" aria-pressed="false">
-                  <span class="app-cue-bar" style="background:linear-gradient(90deg,#dfc08e 50%,#eab308 100%)" aria-hidden="true"></span>มังกรทอง
-                </button>
-                <button type="button" class="app-choice-btn" data-cue-style="emerald-master" aria-pressed="false">
-                  <span class="app-cue-bar" style="background:linear-gradient(90deg,#ebdcc0 50%,#125a3c 100%)" aria-hidden="true"></span>เอเมอรัลด์
-                </button>
-              </div>
             </div>
           </div>
         </div>
@@ -5342,28 +5727,55 @@
           <div class="account-box-head">
             <div>
               <div id="accountProfileName" style="font-weight:700;font-size:14px;">ยังไม่ได้เข้าสู่ระบบ (โหมด Guest)</div>
-              <div id="accountProfileSub" class="account-status-note">เข้าสู่ระบบด้วย Google เพื่อบันทึกรหัสผู้เล่นและซิงก์สถิติ/คลังข้ามเครื่อง</div>
+              <div id="accountProfileSub" class="account-status-note">เข้าสู่ระบบด้วย User ID หรือสมัครสมาชิกใหม่ เพื่อบันทึกสถิติและเหรียญข้ามอุปกรณ์</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <button type="button" id="modalGoogleSignInBtn" class="gsi-material-button">
-                <div class="gsi-material-button-state"></div>
-                <div class="gsi-material-button-content-wrapper">
-                  <div class="gsi-material-button-icon">
-                    <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="display: block;">
-                      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path>
-                      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path>
-                      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
-                      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
-                      <path fill="none" d="M0 0h48v48H0z"></path>
-                    </svg>
-                  </div>
-                  <span class="gsi-material-button-contents">Sign in with Google</span>
-                </div>
-              </button>
               <button type="button" id="accountSignOutBtn" class="stats-mini-btn is-danger" hidden>ออกจากระบบ</button>
             </div>
           </div>
-          <div id="accountIdRow" class="locker-wallet-strip" hidden>
+
+          <div id="authFormsWrap" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+            <div id="authTabsRow" class="auth-tabs-row" role="tablist" aria-label="เข้าสู่ระบบหรือสมัครสมาชิก">
+              <button type="button" id="authTabLoginBtn" class="auth-tab-btn is-active" role="tab" aria-selected="true">เข้าสู่ระบบ</button>
+              <button type="button" id="authTabRegisterBtn" class="auth-tab-btn" role="tab" aria-selected="false">สร้างบัญชีใหม่</button>
+            </div>
+
+            <div id="modalAuthError" class="auth-inline-error" role="alert" hidden></div>
+
+            <!-- Login Form -->
+            <form id="authLoginForm" class="auth-form" novalidate>
+              <div class="title-setup-row">
+                <label class="title-setup-label" for="loginUserId">User ID</label>
+                <input id="loginUserId" class="auth-input" type="text" placeholder="ระบุ User ID ของคุณ" autocomplete="username" />
+              </div>
+              <div class="title-setup-row">
+                <label class="title-setup-label" for="loginPassword">รหัสผ่าน</label>
+                <input id="loginPassword" class="auth-input" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" />
+              </div>
+              <button type="submit" class="title-btn title-btn-primary auth-submit-btn">เข้าสู่ระบบ</button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="authRegisterForm" class="auth-form" hidden novalidate>
+              <div class="auth-form-grid-2">
+                <div class="title-setup-row">
+                  <label class="title-setup-label" for="regName">ชื่อผู้เล่น (Name)</label>
+                  <input id="regName" class="auth-input" type="text" placeholder="เช่น พี่โต้ง" autocomplete="name" />
+                </div>
+                <div class="title-setup-row">
+                  <label class="title-setup-label" for="regUserId">User ID</label>
+                  <input id="regUserId" class="auth-input" type="text" placeholder="เช่น tong99" autocomplete="username" />
+                </div>
+              </div>
+              <div class="title-setup-row">
+                <label class="title-setup-label" for="regPassword">รหัสผ่าน</label>
+                <input id="regPassword" class="auth-input" type="password" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 4 ตัวอักษร)" autocomplete="new-password" />
+              </div>
+              <button type="submit" class="title-btn title-btn-primary auth-submit-btn">สร้างบัญชี &amp; เริ่มเล่น</button>
+            </form>
+          </div>
+
+          <div id="accountIdRow" class="locker-wallet-strip" style="margin-top:10px;" hidden>
             <span>รหัสผู้เล่นประจำตัว (Player ID)</span>
             <span id="accountPlayerIdCode" class="account-id-code">SNK-000000</span>
           </div>
@@ -5724,6 +6136,7 @@
         SUPABASE_ACCOUNT_SQL_SNIPPET,
         computeMatchCoinReward,
         createDefaultWalletState,
+        createQuickAdminSessionAccount,
         equipLockerItem,
         fetchAndSyncCloudAccount,
         getClothItemId,
@@ -8848,9 +9261,16 @@
       }
 
       let careerStats = loadCareerStats();
-      let playerWallet = loadLocalWallet(null);
-      let matchHistoryRecords = loadLocalMatchHistory(null);
-      let authSessionUser = null;
+      let authSessionUser = (() => {
+        try {
+          const raw = window.localStorage.getItem('snooker_user_session_v1');
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      })();
+      let playerWallet = loadLocalWallet(authSessionUser?.playerId ?? null);
+      let matchHistoryRecords = loadLocalMatchHistory(authSessionUser?.playerId ?? null);
       let linkedSheetConfig = loadLinkedSheetConfig();
       let sheetRegistryEntries = [];
       let cloudSyncStatus = {
@@ -13277,7 +13697,7 @@
 
       const titleAccountNameEl = document.getElementById('titleAccountName');
       const titleAccountSubEl = document.getElementById('titleAccountSub');
-      const titleGoogleSignInBtnEl = document.getElementById('titleGoogleSignInBtn');
+      const titleOpenAuthModalBtnEl = document.getElementById('titleOpenAuthModalBtn');
       const titleAccountManageBtnEl = document.getElementById('titleAccountManageBtn');
       const titleLockerBtnEl = document.getElementById('titleLockerBtn');
       const titleLockerMetaEl = document.getElementById('titleLockerMeta');
@@ -13298,7 +13718,7 @@
       const historyListEl = document.getElementById('historyList');
       const accountProfileNameEl = document.getElementById('accountProfileName');
       const accountProfileSubEl = document.getElementById('accountProfileSub');
-      const modalGoogleSignInBtnEl = document.getElementById('modalGoogleSignInBtn');
+      const authFormsWrapEl = document.getElementById('authFormsWrap');
       const accountSignOutBtnEl = document.getElementById('accountSignOutBtn');
       const accountIdRowEl = document.getElementById('accountIdRow');
       const accountPlayerIdCodeEl = document.getElementById('accountPlayerIdCode');
@@ -13322,9 +13742,9 @@
         const primaryProfile = localMatchConfig.profiles[0] ?? { avatarId: 'classic' };
         cloudSyncStatus = await pushCloudAccountState({
           playerId: authSessionUser.playerId,
-          authUid: authSessionUser.uid,
+          authUid: authSessionUser.uid || `uid:${authSessionUser.userId || authSessionUser.playerId}`,
           displayName: authSessionUser.displayName,
-          email: authSessionUser.email,
+          email: authSessionUser.email || '',
           avatarId: primaryProfile.avatarId || 'classic',
           wallet: playerWallet,
           careerStats,
@@ -13351,14 +13771,13 @@
           if (authSessionUser && linkedSheetConfig) {
             titleAccountSubEl.textContent = `${coinsText} · Sheet: ${linkedSheetConfig.spreadsheetTitle}`;
           } else if (authSessionUser) {
-            titleAccountSubEl.textContent = `${coinsText} · ยังไม่ได้เชื่อม Google Sheet`;
+            titleAccountSubEl.textContent = `${coinsText} · User: ${authSessionUser.userId || authSessionUser.playerId}`;
           } else {
-            titleAccountSubEl.textContent = `${coinsText} · ล็อกอินเพื่อซิงก์สถิติ & คลังข้ามเครื่อง`;
+            titleAccountSubEl.textContent = `${coinsText} · โหมด Guest`;
           }
         }
-        if (titleGoogleSignInBtnEl) {
-          titleGoogleSignInBtnEl.hidden = Boolean(authSessionUser && authSessionUser.hasSheetsToken);
-          titleGoogleSignInBtnEl.disabled = authBusy;
+        if (titleOpenAuthModalBtnEl) {
+          titleOpenAuthModalBtnEl.hidden = Boolean(authSessionUser);
         }
         if (titleAccountManageBtnEl) {
           titleAccountManageBtnEl.hidden = !authSessionUser;
@@ -13515,14 +13934,11 @@
         }
         if (accountProfileSubEl) {
           accountProfileSubEl.textContent = authSessionUser
-            ? authSessionUser.hasSheetsToken
-              ? `${authSessionUser.email} · เชื่อมต่อสิทธิ์ Google Sheets พร้อมใช้งาน`
-              : `${authSessionUser.email} · กด Sign in with Google อีกครั้งหากต้องการซิงก์ Sheet`
-            : 'เข้าสู่ระบบด้วย Google เพื่อสร้างรหัสผู้เล่นประจำตัวและซิงก์สถิติ/คลังข้ามเครื่อง';
+            ? `User ID: ${authSessionUser.userId || '-'} · บัญชีพร้อมบันทึกสถิติและคลัง`
+            : 'เข้าสู่ระบบด้วย User ID หรือสมัครสมาชิกใหม่ เพื่อบันทึกสถิติและเหรียญข้ามอุปกรณ์';
         }
-        if (modalGoogleSignInBtnEl) {
-          modalGoogleSignInBtnEl.hidden = Boolean(authSessionUser && authSessionUser.hasSheetsToken);
-          modalGoogleSignInBtnEl.disabled = authBusy;
+        if (authFormsWrapEl) {
+          authFormsWrapEl.hidden = Boolean(authSessionUser);
         }
         if (accountSignOutBtnEl) {
           accountSignOutBtnEl.hidden = !authSessionUser;
@@ -13593,7 +14009,7 @@
           supabaseStatusNoteEl.className = 'account-status-note';
           if (!authSessionUser) {
             supabaseStatusNoteEl.textContent =
-              'โหมด Guest: ข้อมูลบันทึกอยู่ในเครื่องนี้ — เข้าสู่ระบบด้วย Google เพื่อซิงก์ขึ้น Supabase';
+              'โหมด Guest: ข้อมูลบันทึกอยู่ในเครื่องนี้ — เข้าสู่ระบบด้วย User ID เพื่อซิงก์ข้ามอุปกรณ์';
           } else if (cloudSyncStatus.schemaMissing) {
             supabaseStatusNoteEl.className = 'account-status-note is-error';
             supabaseStatusNoteEl.textContent =
@@ -13661,70 +14077,15 @@
         }
       }
 
-      async function handleGoogleSignInAction() {
-        if (authBusy) return;
-        authBusy = true;
-        renderAccountLockerModal();
-        try {
-          const { snapshot, accessToken } = await signInWithGoogleForSheets();
-          authSessionUser = snapshot;
-
-          // Keep primary player profile name synced on sign-in
-          if (localMatchConfig.profiles[0]?.name === 'Player 1' || !localMatchConfig.profiles[0]?.name) {
-            localMatchConfig.profiles[0].name = snapshot.displayName;
-            saveLocalMatchConfig();
-            if (!onlineSession && playSubMode !== 'ai') {
-              matchConfig = localMatchConfig;
-              matchState = syncMatchConfigProfiles(matchState, matchConfig);
-              updateScoreUI();
-            }
-          }
-
-          let activePlayerId = snapshot.playerId;
-          // If a Google Sheet is already linked, sync Player ID row first
-          if (linkedSheetConfig?.spreadsheetId && accessToken) {
-            try {
-              const sheetRes = await syncPlayerIdToSheet(
-                accessToken,
-                linkedSheetConfig.spreadsheetId,
-                snapshot,
-              );
-              linkedSheetConfig = sheetRes.config;
-              sheetRegistryEntries = sheetRes.entries;
-              activePlayerId = sheetRes.canonicalPlayerId;
-              authSessionUser = { ...snapshot, playerId: activePlayerId };
-            } catch (sheetErr) {
-              if (sheetStatusNoteEl) {
-                sheetStatusNoteEl.className = 'account-status-note is-error';
-                sheetStatusNoteEl.textContent =
-                  sheetErr instanceof Error ? sheetErr.message : 'ไม่สามารถซิงก์ Google Sheet ได้';
-              }
-            }
-          }
-
-          await syncAccountAfterAuth(activePlayerId);
-          showRuleToast(`เข้าสู่ระบบแล้ว (${activePlayerId})`, 'pot', 2400);
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ';
-          showRuleToast(msg, 'foul', 3000);
-          if (accountProfileSubEl) {
-            accountProfileSubEl.textContent = msg;
-          }
-        } finally {
-          authBusy = false;
-          renderAccountLockerModal();
-        }
-      }
-
       async function syncAccountAfterAuth(playerIdOverride = authSessionUser?.playerId) {
         if (!authSessionUser) return;
         const playerId = playerIdOverride || authSessionUser.playerId;
         const primaryProfile = localMatchConfig.profiles[0] ?? { avatarId: 'classic' };
         const synced = await fetchAndSyncCloudAccount({
           playerId,
-          authUid: authSessionUser.uid,
+          authUid: authSessionUser.uid || `uid:${authSessionUser.userId || playerId}`,
           displayName: authSessionUser.displayName,
-          email: authSessionUser.email,
+          email: authSessionUser.email || '',
           avatarId: primaryProfile.avatarId || 'classic',
           localWallet: playerWallet,
           localStats: careerStats,
@@ -13809,43 +14170,285 @@
         snookerAudio.unlock();
         openAccountLockerModal('account');
       });
-      titleGoogleSignInBtnEl?.addEventListener('click', () => {
+      const authTabLoginBtnEl = document.getElementById('authTabLoginBtn');
+      const authTabRegisterBtnEl = document.getElementById('authTabRegisterBtn');
+      const modalAuthErrorEl = document.getElementById('modalAuthError');
+      const authLoginFormEl = document.getElementById('authLoginForm');
+      const authRegisterFormEl = document.getElementById('authRegisterForm');
+      const loginUserIdEl = document.getElementById('loginUserId');
+      const loginPasswordEl = document.getElementById('loginPassword');
+      const regNameEl = document.getElementById('regName');
+      const regUserIdEl = document.getElementById('regUserId');
+      const regPasswordEl = document.getElementById('regPassword');
+
+      const authWelcomeOverlayEl = document.getElementById('authWelcomeOverlay');
+      const welcomeTabLoginBtnEl = document.getElementById('welcomeTabLoginBtn');
+      const welcomeTabRegisterBtnEl = document.getElementById('welcomeTabRegisterBtn');
+      const welcomeAuthErrorEl = document.getElementById('welcomeAuthError');
+      const welcomeLoginFormEl = document.getElementById('welcomeLoginForm');
+      const welcomeRegisterFormEl = document.getElementById('welcomeRegisterForm');
+      const welcomeLoginUserIdEl = document.getElementById('welcomeLoginUserId');
+      const welcomeLoginPasswordEl = document.getElementById('welcomeLoginPassword');
+      const welcomeRegNameEl = document.getElementById('welcomeRegName');
+      const welcomeRegUserIdEl = document.getElementById('welcomeRegUserId');
+      const welcomeRegPasswordEl = document.getElementById('welcomeRegPassword');
+      const welcomeAdminBtnEl = document.getElementById('welcomeAdminBtn');
+      const welcomeGuestBtnEl = document.getElementById('welcomeGuestBtn');
+
+      function setInlineAuthError(el, msg) {
+        if (!el) return;
+        if (!msg) {
+          el.hidden = true;
+          el.textContent = '';
+        } else {
+          el.textContent = msg;
+          el.hidden = false;
+        }
+      }
+
+      function setAuthSubmitLoading(formEl, loading, loadingLabel, idleLabel) {
+        const submitBtn = formEl?.querySelector('button[type="submit"]');
+        if (!submitBtn) return;
+        submitBtn.disabled = loading;
+        submitBtn.textContent = loading ? loadingLabel : idleLabel;
+      }
+
+      function applyAuthenticatedAccount(account, isNewRegistration = false) {
+        authSessionUser = account;
+        window.localStorage.setItem('snooker_user_session_v1', JSON.stringify(authSessionUser));
+        window.sessionStorage.removeItem('snooker_guest_mode');
+        playerWallet = isNewRegistration
+          ? {
+              coins: account.coins ?? 300,
+              unlockedItems: account.unlockedItems || ['cloth:tournament-green', 'cue:classic-ash'],
+              equippedCloth: account.equippedCloth || 'tournament-green',
+              equippedCue: account.equippedCue || 'classic-ash',
+            }
+          : {
+              coins: account.coins ?? 300,
+              unlockedItems: account.unlockedItems || ['cloth:tournament-green', 'cue:classic-ash'],
+              equippedCloth: account.equippedCloth || 'tournament-green',
+              equippedCue: account.equippedCue || 'classic-ash',
+            };
+        if (localMatchConfig.profiles[0]?.name === 'Player 1' || !localMatchConfig.profiles[0]?.name) {
+          localMatchConfig.profiles[0].name = authSessionUser.displayName;
+          saveLocalMatchConfig();
+          if (!onlineSession && playSubMode !== 'ai') {
+            matchConfig = localMatchConfig;
+            matchState = syncMatchConfigProfiles(matchState, matchConfig);
+            updateScoreUI();
+          }
+        }
+        saveLocalWallet(playerWallet, authSessionUser.playerId);
+        applyTableAppearance(walletToTableAppearance(playerWallet));
+        syncAccountSummaryUI();
+        renderAccountLockerModal();
+        if (authWelcomeOverlayEl) authWelcomeOverlayEl.hidden = true;
+      }
+
+      function setAuthTab(isLogin) {
+        if (authTabLoginBtnEl) {
+          authTabLoginBtnEl.classList.toggle('is-active', isLogin);
+          authTabLoginBtnEl.setAttribute('aria-selected', String(isLogin));
+        }
+        if (authTabRegisterBtnEl) {
+          authTabRegisterBtnEl.classList.toggle('is-active', !isLogin);
+          authTabRegisterBtnEl.setAttribute('aria-selected', String(!isLogin));
+        }
+        if (authLoginFormEl) authLoginFormEl.hidden = !isLogin;
+        if (authRegisterFormEl) authRegisterFormEl.hidden = isLogin;
+        setInlineAuthError(modalAuthErrorEl, '');
+      }
+
+      authTabLoginBtnEl?.addEventListener('click', () => setAuthTab(true));
+      authTabRegisterBtnEl?.addEventListener('click', () => setAuthTab(false));
+
+      function setWelcomeAuthTab(isLogin) {
+        if (welcomeTabLoginBtnEl) {
+          welcomeTabLoginBtnEl.classList.toggle('is-active', isLogin);
+          welcomeTabLoginBtnEl.setAttribute('aria-selected', String(isLogin));
+        }
+        if (welcomeTabRegisterBtnEl) {
+          welcomeTabRegisterBtnEl.classList.toggle('is-active', !isLogin);
+          welcomeTabRegisterBtnEl.setAttribute('aria-selected', String(!isLogin));
+        }
+        if (welcomeLoginFormEl) welcomeLoginFormEl.hidden = !isLogin;
+        if (welcomeRegisterFormEl) welcomeRegisterFormEl.hidden = isLogin;
+        setInlineAuthError(welcomeAuthErrorEl, '');
+      }
+
+      welcomeTabLoginBtnEl?.addEventListener('click', () => setWelcomeAuthTab(true));
+      welcomeTabRegisterBtnEl?.addEventListener('click', () => setWelcomeAuthTab(false));
+
+      titleOpenAuthModalBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
-        void handleGoogleSignInAction();
+        setInlineAuthError(welcomeAuthErrorEl, '');
+        setWelcomeAuthTab(true);
+        if (authWelcomeOverlayEl) authWelcomeOverlayEl.hidden = false;
       });
-      modalGoogleSignInBtnEl?.addEventListener('click', () => {
-        snookerAudio.unlock();
-        void handleGoogleSignInAction();
+
+      async function submitLoginRequest(userId, password, formEl, errorEl, onSuccessMsg) {
+        if (!userId || !password) {
+          const msg = 'กรุณากรอก User ID และรหัสผ่านให้ครบถ้วน';
+          setInlineAuthError(errorEl, msg);
+          showRuleToast(msg, 'foul', 2200);
+          return;
+        }
+        setInlineAuthError(errorEl, '');
+        setAuthSubmitLoading(formEl, true, 'กำลังเข้าสู่ระบบ...', 'เข้าสู่ระบบ');
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
+          applyAuthenticatedAccount(data.account, false);
+          showRuleToast(onSuccessMsg(data.account), 'pot', 2600);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'เข้าสู่ระบบไม่สำเร็จ';
+          setInlineAuthError(errorEl, msg);
+          showRuleToast(msg, 'foul', 2600);
+        } finally {
+          setAuthSubmitLoading(formEl, false, 'กำลังเข้าสู่ระบบ...', 'เข้าสู่ระบบ');
+        }
+      }
+
+      async function submitRegisterRequest(name, userId, password, formEl, errorEl, idleLabel) {
+        if (!name || !userId || !password) {
+          const msg = 'กรุณากรอกชื่อ User ID และรหัสผ่านให้ครบถ้วน';
+          setInlineAuthError(errorEl, msg);
+          showRuleToast(msg, 'foul', 2200);
+          return;
+        }
+        setInlineAuthError(errorEl, '');
+        setAuthSubmitLoading(formEl, true, 'กำลังสร้างบัญชี...', idleLabel);
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, userId, password }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'สมัครสมาชิกไม่สำเร็จ');
+          applyAuthenticatedAccount(data.account, true);
+          showRuleToast(`สร้างบัญชีสำเร็จ! รหัสผู้เล่น ${data.account.playerId}`, 'pot', 3000);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'สมัครสมาชิกไม่สำเร็จ';
+          setInlineAuthError(errorEl, msg);
+          showRuleToast(msg, 'foul', 2600);
+        } finally {
+          setAuthSubmitLoading(formEl, false, 'กำลังสร้างบัญชี...', idleLabel);
+        }
+      }
+
+      authLoginFormEl?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        void submitLoginRequest(
+          loginUserIdEl?.value?.trim() || '',
+          loginPasswordEl?.value || '',
+          authLoginFormEl,
+          modalAuthErrorEl,
+          (acc) => `ยินดีต้อนรับกลับมาคุณ ${acc.displayName}!`,
+        );
       });
+
+      authRegisterFormEl?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        void submitRegisterRequest(
+          regNameEl?.value?.trim() || '',
+          regUserIdEl?.value?.trim() || '',
+          regPasswordEl?.value || '',
+          authRegisterFormEl,
+          modalAuthErrorEl,
+          'สร้างบัญชี & เริ่มเล่น',
+        );
+      });
+
       accountSignOutBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
-        void signOutGoogleAccount().then(() => {
-          authSessionUser = null;
-          pendingSheetAction = null;
-          playerWallet = loadLocalWallet(null);
-          matchHistoryRecords = loadLocalMatchHistory(null);
-          applyTableAppearance(walletToTableAppearance(playerWallet));
-          syncAccountSummaryUI();
-          renderAccountLockerModal();
-          showRuleToast('ออกจากระบบแล้ว', 'respot', 1800);
-        });
+        authSessionUser = null;
+        window.localStorage.removeItem('snooker_user_session_v1');
+        window.sessionStorage.removeItem('snooker_guest_mode');
+        if (localMatchConfig.profiles[0]?.name === 'Admin') {
+          localMatchConfig.profiles[0].name = 'Player 1';
+          saveLocalMatchConfig();
+          if (!onlineSession && playSubMode !== 'ai') {
+            matchConfig = localMatchConfig;
+            matchState = syncMatchConfigProfiles(matchState, matchConfig);
+            updateScoreUI();
+          }
+        }
+        playerWallet = loadLocalWallet(null);
+        matchHistoryRecords = loadLocalMatchHistory(null);
+        applyTableAppearance(walletToTableAppearance(playerWallet));
+        syncAccountSummaryUI();
+        renderAccountLockerModal();
+        closeAccountLockerModal();
+        setInlineAuthError(welcomeAuthErrorEl, '');
+        setWelcomeAuthTab(true);
+        showRuleToast('ออกจากระบบแล้ว', 'respot', 1800);
+        if (authWelcomeOverlayEl && !autoStartPlay) authWelcomeOverlayEl.hidden = false;
       });
+
+      function checkShowAuthWelcome() {
+        const isGuest = window.sessionStorage.getItem('snooker_guest_mode') === 'true';
+        if (!autoStartPlay && !authSessionUser && !isGuest) {
+          if (authWelcomeOverlayEl) authWelcomeOverlayEl.hidden = false;
+        } else {
+          if (authWelcomeOverlayEl) authWelcomeOverlayEl.hidden = true;
+        }
+      }
+
+      welcomeAdminBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        setInlineAuthError(welcomeAuthErrorEl, '');
+        const adminAccount = createQuickAdminSessionAccount();
+        applyAuthenticatedAccount(adminAccount, false);
+        showRuleToast('เข้าสู่ระบบ Admin เรียบร้อย (ปลดล็อกไอเทมทั้งหมดแล้ว)', 'pot', 2400);
+      });
+
+      welcomeGuestBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        setInlineAuthError(welcomeAuthErrorEl, '');
+        window.sessionStorage.setItem('snooker_guest_mode', 'true');
+        if (authWelcomeOverlayEl) authWelcomeOverlayEl.hidden = true;
+        showRuleToast('เข้าสู่โหมด Guest เรียบร้อย', 'pot', 2000);
+      });
+
+      welcomeLoginFormEl?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        void submitLoginRequest(
+          welcomeLoginUserIdEl?.value?.trim() || '',
+          welcomeLoginPasswordEl?.value || '',
+          welcomeLoginFormEl,
+          welcomeAuthErrorEl,
+          (acc) => `ยินดีต้อนรับคุณ ${acc.displayName}!`,
+        );
+      });
+
+      welcomeRegisterFormEl?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        void submitRegisterRequest(
+          welcomeRegNameEl?.value?.trim() || '',
+          welcomeRegUserIdEl?.value?.trim() || '',
+          welcomeRegPasswordEl?.value || '',
+          welcomeRegisterFormEl,
+          welcomeAuthErrorEl,
+          'สร้างบัญชี & เริ่มเล่น',
+        );
+      });
+
+      checkShowAuthWelcome();
 
       sheetCreateBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
-        if (!authSessionUser || !getCachedSheetsAccessToken()) {
-          showRuleToast('กรุณา Sign in with Google ก่อนสร้าง Google Sheet', 'respot', 2600);
-          return;
-        }
         pendingSheetAction = { kind: 'create' };
         renderAccountLockerModal();
       });
       sheetLinkSyncBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
-        if (!authSessionUser || !getCachedSheetsAccessToken()) {
-          showRuleToast('กรุณา Sign in with Google ก่อนเชื่อม Google Sheet', 'respot', 2600);
-          return;
-        }
         const parsedId = extractSpreadsheetId(sheetIdInputEl?.value ?? '');
         if (!parsedId) {
           showRuleToast('กรุณาวางลิงก์หรือรหัส Google Sheet ที่ถูกต้อง', 'foul', 2600);
@@ -13871,18 +14474,6 @@
           void navigator.clipboard.writeText(SUPABASE_ACCOUNT_SQL_SNIPPET).then(() => {
             showRuleToast('คัดลอกคำสั่ง SQL สร้างตาราง Supabase แล้ว', 'pot', 2200);
           });
-        }
-      });
-
-      initGoogleAuthObserver((snap) => {
-        authSessionUser = snap;
-        if (snap) {
-          void syncAccountAfterAuth(snap.playerId);
-        } else {
-          playerWallet = loadLocalWallet(null);
-          matchHistoryRecords = loadLocalMatchHistory(null);
-          syncAccountSummaryUI();
-          if (accountLockerModalOpen) renderAccountLockerModal();
         }
       });
 

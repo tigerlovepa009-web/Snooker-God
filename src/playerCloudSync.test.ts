@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createEmptyCareerStats } from './careerStats';
 import {
+  LOCKER_ITEMS,
   STARTER_COINS,
   computeMatchCoinReward,
   createDefaultWalletState,
+  createQuickAdminSessionAccount,
   equipLockerItem,
   mergeCareerStats,
   mergeMatchHistoryRecords,
@@ -138,4 +140,17 @@ test('cloud sync merges wallets, career stats, and match history cleanly without
   );
   assert.equal(history.length, 2);
   assert.equal(history[0].id, 'm2');
+});
+
+test('createQuickAdminSessionAccount provisions Admin session with all locker items unlocked', () => {
+  const admin = createQuickAdminSessionAccount();
+  assert.equal(admin.playerId, 'SNK-ADMIN');
+  assert.equal(admin.userId, 'admin');
+  assert.equal(admin.displayName, 'Admin');
+  assert.equal(admin.role, 'admin');
+  assert.equal(admin.coins, 99999);
+  assert.equal(admin.unlockedItems.length, LOCKER_ITEMS.length);
+  for (const item of LOCKER_ITEMS) {
+    assert.ok(admin.unlockedItems.includes(item.id));
+  }
 });

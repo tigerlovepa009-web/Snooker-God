@@ -779,6 +779,32 @@ export async function recordCloudMatchHistory(
   }
 }
 
+export interface QuickAdminSessionAccount {
+  playerId: string;
+  userId: string;
+  displayName: string;
+  role: 'admin';
+  coins: number;
+  unlockedItems: LockerItemId[];
+  equippedCloth: ClothThemeId;
+  equippedCue: CueStyleId;
+  careerStats: Record<string, unknown>;
+}
+
+export function createQuickAdminSessionAccount(): QuickAdminSessionAccount {
+  return {
+    playerId: 'SNK-ADMIN',
+    userId: 'admin',
+    displayName: 'Admin',
+    role: 'admin',
+    coins: 99999,
+    unlockedItems: LOCKER_ITEMS.map((item) => item.id),
+    equippedCloth: 'tournament-green',
+    equippedCue: 'golden-rosewood',
+    careerStats: {},
+  };
+}
+
 export const SUPABASE_ACCOUNT_SQL_SNIPPET = `create table if not exists public.snooker_accounts (
   player_id text primary key,
   auth_uid text unique not null,

@@ -1118,9 +1118,9 @@ export function stepTablePhysics(
 }
 
 export const PLAY_CAMERA_PITCH = {
-  minRad: 0.192, // ~11.0 deg low cue eye-level crouch
-  defaultRad: 0.305, // ~17.5 deg balanced stance
-  maxRad: 0.62, // ~35.5 deg standing peek to inspect pockets & ball clusters
+  minRad: 0.245, // ~14.0 deg low cue crouch
+  defaultRad: 0.593, // ~34.0 deg elevated broadcast-aiming stance
+  maxRad: 0.76, // ~43.5 deg high standing peek to inspect pockets & ball clusters
 } as const;
 
 export const PLAY_CAMERA_ZOOM = {
@@ -1151,11 +1151,11 @@ export function computePlayCameraPose(
   const dirZ = Math.cos(aimAngle);
   const safeAspect = Math.max(0.25, Number.isFinite(aspect) ? aspect : 16 / 9);
   const compactFactor =
-    safeAspect < 1 ? 1.18 : safeAspect >= 1.9 ? 1.07 : 1.0;
+    safeAspect < 1 ? 1.16 : safeAspect >= 1.9 ? 1.05 : 1.0;
 
   if (isRolling) {
-    const backDist = 7.2 * compactFactor;
-    const height = 3.85 * compactFactor;
+    const backDist = 6.2 * compactFactor;
+    const height = 4.35 * compactFactor;
     return {
       position: {
         x: cueBall.x - dirX * backDist,
@@ -1163,9 +1163,9 @@ export function computePlayCameraPose(
         z: cueBall.z - dirZ * backDist,
       },
       target: {
-        x: cueBall.x + dirX * 3.4,
+        x: cueBall.x + dirX * 3.0,
         y: 0.08,
-        z: cueBall.z + dirZ * 3.4,
+        z: cueBall.z + dirZ * 3.0,
       },
     };
   }
@@ -1175,11 +1175,11 @@ export function computePlayCameraPose(
   const t =
     (pitch - PLAY_CAMERA_PITCH.minRad) /
     (PLAY_CAMERA_PITCH.maxRad - PLAY_CAMERA_PITCH.minRad);
-  const orbitRadius = (5.05 + 1.35 * t) * compactFactor * zoom;
+  const orbitRadius = (4.15 + 0.55 * t) * compactFactor * zoom;
   const backDist = orbitRadius * Math.cos(pitch);
   const height = BALL_RADIUS + orbitRadius * Math.sin(pitch);
-  const lookAhead = 3.6 + 1.6 * t;
-  const targetY = 0.12 - 0.04 * t;
+  const lookAhead = 2.6 + 1.1 * t;
+  const targetY = 0.1 - 0.03 * t;
 
   return {
     position: {
