@@ -1494,17 +1494,6 @@
         color: #fef3c7;
       }
 
-      .title-studio-link {
-        display: none;
-        text-decoration: none;
-      }
-
-      @media (hover: hover) and (pointer: fine) {
-        .title-studio-link {
-          display: inline-flex;
-        }
-      }
-
       .title-btn:focus-visible,
       .title-seg-btn:focus-visible {
         outline: 2px solid #faf7f2;
@@ -5158,19 +5147,6 @@
             </span>
             <span id="titleHomeAiMeta" class="title-btn-sub">แข่งกับ AI</span>
           </button>
-
-          <a id="titleGoStudioLink" href="/studio.html" class="title-btn title-btn-secondary title-home-card-btn title-studio-link">
-            <span class="title-btn-main">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-                <path d="M12 12l8-4.5" />
-                <path d="M12 12v9" />
-                <path d="M12 12L4 7.5" />
-              </svg>
-              สตูดิโอโมเดล
-            </span>
-            <span class="title-btn-sub">3D Studio (Desktop)</span>
-          </a>
         </div>
 
         <div id="titleSubviewHeader" class="title-subview-header">
@@ -7443,7 +7419,7 @@
         // 3 & 4. Right-Top & Left-Bottom Side Cushions
         const xNoseR = 5.0 + b; // 5.042
         const xBackR = 5.44 - b; // 5.398
-        const dzSideMid = Math.sqrt(rClearM * rClearM - (xBackR - mx) * (xBackR - mx)); // 0.250
+        const zMidClear = 0.338; // keeps beveled edge (0.338 - 0.042 = 0.296) tucked behind white collar rim (0.285)
 
         const rightTopShape = new THREE.Shape();
         rightTopShape.moveTo(xNoseR, -0.62);
@@ -7456,20 +7432,13 @@
           xBackR,
           -9.925,
         );
-        rightTopShape.lineTo(xBackR, -dzSideMid);
-        rightTopShape.absarc(
-          mx,
-          0,
-          rClearM,
-          Math.atan2(-dzSideMid, xBackR - mx),
-          -Math.PI / 2,
-          true,
-        );
+        rightTopShape.lineTo(xBackR, -zMidClear);
+        rightTopShape.lineTo(mx, -zMidClear);
         rightTopShape.bezierCurveTo(
           5.12,
-          -rClearM,
+          -zMidClear,
           xNoseR,
-          -0.44,
+          -0.46,
           xNoseR,
           -0.62,
         );
@@ -7486,20 +7455,13 @@
         leftTopShape.lineTo(xNoseL, -0.62);
         leftTopShape.bezierCurveTo(
           xNoseL,
-          -0.44,
+          -0.46,
           -5.12,
-          -rClearM,
+          -zMidClear,
           -mx,
-          -rClearM,
+          -zMidClear,
         );
-        leftTopShape.absarc(
-          -mx,
-          0,
-          rClearM,
-          -Math.PI / 2,
-          Math.atan2(-dzSideMid, xBackL + mx),
-          true,
-        );
+        leftTopShape.lineTo(xBackL, -zMidClear);
         leftTopShape.lineTo(xBackL, -9.925);
         leftTopShape.bezierCurveTo(
           -5.145,
