@@ -15,13 +15,14 @@ import {
   isCueBallSnookered,
   isSnookerColourId,
   isSnookerRedId,
+  respotColourBallsInOrder,
 } from './snookerMath';
 
 export type PlayerRole = 'human' | 'bot';
 export type SeatCount = 1 | 2 | 3 | 4;
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 export type BestOfFrames = 1 | 3 | 5;
-export type FoulOptionChoice = 'play_self' | 'put_back';
+export type FoulOptionChoice = 'play_self' | 'put_back' | 'miss_replace';
 
 export interface PendingFoulDecision {
   offenderIndex: number;
@@ -32,6 +33,7 @@ export interface PendingFoulDecision {
   reason: string;
   cueScratched: boolean;
   snookeredOnTarget: boolean;
+  isMissEligible: boolean;
 }
 
 export const MAX_PLAYERS = 4;
@@ -516,11 +518,33 @@ export function applyShotToMatchState(
     nextPlayers[activeIdx].currentBreak = 0;
     nextPlayers[activeIdx].breakBallCounts = {};
     penaltyPoints = foulDelta;
-    const cueAfter = ballsAfterShot.find((b) => b.id === 'cue');
+    let snookerCheckBalls: readonly PhysicsBall[] = ballsAfterShot;
+    let cueAfter = ballsAfterShot.find((b) => b.id === 'cue');
+    if (
+      evalRes.nextState.phase !== 'frame_over' &&
+      !telemetry.cueScratched &&
+      evalRes.coloursToRespot.length > 0
+    ) {
+      const clonedBalls = ballsAfterShot.map((b) => ({ ...b }));
+      respotColourBallsInOrder(
+        evalRes.coloursToRespot,
+        clonedBalls,
+        SNOOKER_TABLE_SPEC,
+        BALL_RADIUS,
+      );
+      snookerCheckBalls = clonedBalls;
+      cueAfter = clonedBalls.find((b) => b.id === 'cue');
+    }
     const snookeredOnTarget =
       evalRes.nextState.phase !== 'frame_over' &&
       !telemetry.cueScratched &&
-      isCueBallSnookered(cueAfter, ballsAfterShot, evalRes.nextState.target, BALL_RADIUS);
+      isCueBallSnookered(cueAfter, snookerCheckBalls, evalRes.nextState.target, BALL_RADIUS);
+
+    const hitAnyBall = Boolean(
+      telemetry.firstContactBallId ||
+      (telemetry.touchingOnBallIds && telemetry.touchingOnBallIds.length > 0),
+    );
+    const isMissEligible = !hitAnyBall;
 
     if (seatCount > 1) {
       const nextIdx = (activeIdx + 1) % seatCount;
@@ -538,6 +562,7 @@ export function applyShotToMatchState(
           reason: evalRes.nextState.lastEvent?.reason ?? 'ทำฟาวล์',
           cueScratched: Boolean(telemetry.cueScratched),
           snookeredOnTarget,
+          isMissEligible,
         };
       }
     } else if (snookeredOnTarget) {
@@ -681,10 +706,16 @@ export function resolveFoulOption(
     };
   }
 
+  if (choice === 'miss_replace' && !decision.isMissEligible) {
+    return match;
+  }
+
   const nextActiveIdx =
-    choice === 'put_back' ? decision.offenderIndex : decision.deciderIndex;
+    choice === 'put_back' || choice === 'miss_replace'
+      ? decision.offenderIndex
+      : decision.deciderIndex;
   // WPBSA Rule 3.12: Free Ball only applies if the non-offending player elects to play;
-  // if the offender is put back in to play again, they do NOT receive a Free Ball.
+  // if the offender is put back in to play again (or replays after a Miss), they do NOT receive a Free Ball.
   const freeBallActive = choice === 'play_self' && decision.snookeredOnTarget;
   const nextOppScore =
     match.players.length > 1

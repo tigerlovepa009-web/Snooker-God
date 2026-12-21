@@ -1784,7 +1784,8 @@
       }
       .auth-quick-actions {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
         gap: 7px;
       }
       .auth-admin-btn {
@@ -4368,6 +4369,7 @@
         }
         .foul-option-modal .fs-actions {
           flex-direction: row;
+          flex-wrap: wrap;
           gap: 10px;
         }
         .foul-option-modal .fs-btn {
@@ -5046,10 +5048,7 @@
           </form>
 
           <div class="auth-welcome-divider"><span>หรือ</span></div>
-          <div class="auth-quick-actions">
-            <button type="button" id="welcomeAdminBtn" class="title-btn auth-admin-btn">
-              เข้าเล่น (Admin)
-            </button>
+          <div class="auth-quick-actions" id="welcomeQuickActions">
             <button type="button" id="welcomeGuestBtn" class="title-btn auth-guest-btn">
               โหมด Guest
             </button>
@@ -5587,6 +5586,9 @@
         <button type="button" id="foulPutBackBtn" class="fs-btn fs-btn-secondary">
           ให้คู่แข่งแทงต่อ
         </button>
+        <button type="button" id="foulMissReplaceBtn" class="fs-btn fs-btn-secondary" hidden>
+          ขอให้คืนลูกและแทงใหม่ (Foul &amp; a Miss)
+        </button>
       </div>
     </section>
 
@@ -5975,9 +5977,9 @@
     </div>
 
     <script type="module">
-      import * as THREE from 'https://esm.sh/three@0.170.0';
-      import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
-      import { RoomEnvironment } from 'https://esm.sh/three@0.170.0/examples/jsm/environments/RoomEnvironment.js';
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+      import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
       import {
         SNOOKER_TABLE_SPEC,
         getStandardSnookerBallPlacements,
@@ -6112,7 +6114,6 @@
         SUPABASE_ACCOUNT_SQL_SNIPPET,
         computeMatchCoinReward,
         createDefaultWalletState,
-        createQuickAdminSessionAccount,
         equipLockerItem,
         fetchAndSyncCloudAccount,
         getClothItemId,
@@ -9773,8 +9774,18 @@
             target.z = snap.z;
             target.vx = 0;
             target.vz = 0;
+            delete target.spinVx;
+            delete target.spinVz;
+            delete target.spinSide;
+            delete target.spinSideVel;
             target.pocketedId = snap.pocketedId ?? null;
             target.pocketStage = snap.pocketStage ?? 'on_table';
+            if (!target.pocketedId) {
+              delete target.pocketSlot;
+              delete target.pocketEntryX;
+              delete target.pocketEntryZ;
+              delete target.pocketEntrySpeed;
+            }
           }
         }
         cueBallInHand = preShotCueBallInHand;
@@ -9869,6 +9880,7 @@
       const foulFreeBallCalloutEl = document.getElementById('foulFreeBallCallout');
       const foulPlaySelfBtnEl = document.getElementById('foulPlaySelfBtn');
       const foulPutBackBtnEl = document.getElementById('foulPutBackBtn');
+      const foulMissReplaceBtnEl = document.getElementById('foulMissReplaceBtn');
 
       function isBotTurnActive() {
         if (appScreenState !== 'playing' || appMode !== 'play' || potDemoActive || frameSummaryOpen) return false;
@@ -11118,22 +11130,41 @@
               }
             } else if (event.type === 'foul_decision') {
               if (appScreenState !== 'playing') return;
-              const offenderName = matchState.pendingFoulDecision?.offenderName || 'คู่แข่ง';
+              const pendingDecision = matchState.pendingFoulDecision;
+              const offenderName = pendingDecision?.offenderName || 'คู่แข่ง';
               if (event.snapshot) {
                 applyAuthoritativeSnapshot(event.snapshot);
-              } else if (matchState.pendingFoulDecision) {
-                if (event.choice === 'put_back') {
+              } else if (pendingDecision) {
+                if (
+                  event.choice === 'miss_replace' &&
+                  pendingDecision.isMissEligible &&
+                  onlineSession &&
+                  pendingDecision.offenderIndex === onlineSession.mySlotIndex
+                ) {
+                  // Only the offender machine captured pre-shot positions before shooting.
                   restorePreShotSnapshot();
+                  matchState = resolveFoulOption(matchState, 'miss_replace');
+                  updateScoreUI();
+                  updatePullBarUI(0);
+                  updateCueRigVisual(0);
+                  syncPlayCameraTarget(false);
+                  broadcastOnlineEvent({
+                    type: 'state_sync',
+                    snapshot: buildAuthoritativeSnapshot(),
+                  });
+                } else {
+                  matchState = resolveFoulOption(matchState, event.choice);
+                  updateScoreUI();
+                  updatePullBarUI(0);
+                  updateCueRigVisual(0);
+                  syncPlayCameraTarget(false);
                 }
-                matchState = resolveFoulOption(matchState, event.choice);
-                updateScoreUI();
-                updatePullBarUI(0);
-                updateCueRigVisual(0);
-                syncPlayCameraTarget(false);
               }
               closeFoulOptionModal();
-              if (event.choice === 'put_back') {
-                showRuleToast(`ให้ ${offenderName} แทงต่อ (คืนตำแหน่งลูก)`, 'respot', 2400);
+              if (event.choice === 'miss_replace') {
+                showRuleToast(`คืนลูกและให้ ${offenderName} แทงใหม่ (Foul & a Miss)`, 'respot', 2800);
+              } else if (event.choice === 'put_back') {
+                showRuleToast(`ให้ ${offenderName} แทงต่อจากตำแหน่งที่ลูกหยุด`, 'respot', 2400);
               } else if (matchState.frame.freeBallActive) {
                 showRuleToast('Free Ball! แทงลูกใดก็ได้แทนลูกเป้า', 'respot', 3200);
               }
@@ -11590,6 +11621,10 @@
         if (foulPutBackBtnEl) {
           foulPutBackBtnEl.textContent = `ให้ ${decision.offenderName} แทงต่อ`;
         }
+        if (foulMissReplaceBtnEl) {
+          foulMissReplaceBtnEl.hidden = !decision.isMissEligible;
+          foulMissReplaceBtnEl.textContent = 'ขอให้คืนลูกและแทงใหม่ (Foul & a Miss)';
+        }
         if (foulOptionBackdropEl) foulOptionBackdropEl.hidden = false;
         if (foulOptionModalEl) foulOptionModalEl.hidden = false;
         updateConcedeButtonState();
@@ -11604,7 +11639,10 @@
         if (onlineSession && decision.deciderIndex !== onlineSession.mySlotIndex) {
           return;
         }
-        if (choice === 'put_back') {
+        if (choice === 'miss_replace' && !decision.isMissEligible) {
+          return;
+        }
+        if (choice === 'miss_replace' && !onlineSession) {
           restorePreShotSnapshot();
         }
         matchState = resolveFoulOption(matchState, choice);
@@ -11615,26 +11653,37 @@
         updatePullBarUI(0);
         syncPlayCameraTarget(false);
         if (onlineSession) {
-          broadcastOnlineEvent({
-            type: 'foul_decision',
-            slotIndex: onlineSession.mySlotIndex,
-            choice,
-            snapshot: {
-              balls: simBalls.map((b) => ({
-                id: b.id,
-                x: b.x,
-                y: b.y,
-                z: b.z,
-                pocketedId: b.pocketedId ?? null,
-                pocketStage: b.pocketStage ?? (b.pocketedId ? 'rest' : 'on_table'),
-              })),
-              matchState,
-              cueBallInHand,
-            },
-          });
+          if (choice === 'miss_replace') {
+            // Do not attach decider's snapshot; let offender restore from pre-shot snapshot and send state_sync.
+            broadcastOnlineEvent({
+              type: 'foul_decision',
+              slotIndex: onlineSession.mySlotIndex,
+              choice,
+            });
+          } else {
+            broadcastOnlineEvent({
+              type: 'foul_decision',
+              slotIndex: onlineSession.mySlotIndex,
+              choice,
+              snapshot: {
+                balls: simBalls.map((b) => ({
+                  id: b.id,
+                  x: b.x,
+                  y: b.y,
+                  z: b.z,
+                  pocketedId: b.pocketedId ?? null,
+                  pocketStage: b.pocketStage ?? (b.pocketedId ? 'rest' : 'on_table'),
+                })),
+                matchState,
+                cueBallInHand,
+              },
+            });
+          }
         }
-        if (choice === 'put_back') {
-          showRuleToast(`ให้ ${decision.offenderName} แทงต่อ (คืนตำแหน่งลูก)`, 'respot', 2400);
+        if (choice === 'miss_replace') {
+          showRuleToast(`คืนลูกและให้ ${decision.offenderName} แทงใหม่ (Foul & a Miss)`, 'respot', 2800);
+        } else if (choice === 'put_back') {
+          showRuleToast(`ให้ ${decision.offenderName} แทงต่อจากตำแหน่งที่ลูกหยุด`, 'respot', 2400);
         } else if (matchState.frame.freeBallActive) {
           showRuleToast('Free Ball! แทงลูกใดก็ได้แทนลูกเป้า', 'respot', 3200);
         }
@@ -12000,7 +12049,7 @@
             updateCueRigVisual(0);
             syncBotTurnAttribute();
             if (botChoice === 'put_back') {
-              showRuleToast(`AI เลือกให้ ${decision.offenderName} แทงต่อ`, 'respot', 3000);
+              showRuleToast(`AI เลือกให้ ${decision.offenderName} แทงต่อจากตำแหน่งที่ลูกหยุด`, 'respot', 3000);
               requestRender();
               return;
             }
@@ -13644,6 +13693,10 @@
         snookerAudio.unlock();
         handleHumanFoulOption('put_back');
       });
+      foulMissReplaceBtnEl?.addEventListener('click', () => {
+        snookerAudio.unlock();
+        handleHumanFoulOption('miss_replace');
+      });
 
       const topLeftMenuDropdownEl = document.getElementById('topLeftMenuDropdown');
       const menuGuideBtnEl = document.getElementById('menuGuideBtn');
@@ -14154,7 +14207,7 @@
       const welcomeRegNameEl = document.getElementById('welcomeRegName');
       const welcomeRegUserIdEl = document.getElementById('welcomeRegUserId');
       const welcomeRegPasswordEl = document.getElementById('welcomeRegPassword');
-      const welcomeAdminBtnEl = document.getElementById('welcomeAdminBtn');
+      const welcomeQuickActionsEl = document.getElementById('welcomeQuickActions');
       const welcomeGuestBtnEl = document.getElementById('welcomeGuestBtn');
 
       function setInlineAuthError(el, msg) {
@@ -14363,13 +14416,22 @@
         }
       }
 
-      welcomeAdminBtnEl?.addEventListener('click', () => {
-        snookerAudio.unlock();
-        setInlineAuthError(welcomeAuthErrorEl, '');
-        const adminAccount = createQuickAdminSessionAccount();
-        applyAuthenticatedAccount(adminAccount, false);
-        showRuleToast('เข้าสู่ระบบ Admin เรียบร้อย (ปลดล็อกไอเทมทั้งหมดแล้ว)', 'pot', 2400);
-      });
+      if (import.meta.env.DEV && import.meta.env.MODE === 'development' && welcomeQuickActionsEl) {
+        const welcomeAdminBtnEl = document.createElement('button');
+        welcomeAdminBtnEl.type = 'button';
+        welcomeAdminBtnEl.id = 'welcomeAdminBtn';
+        welcomeAdminBtnEl.className = 'title-btn auth-admin-btn';
+        welcomeAdminBtnEl.textContent = 'เข้าเล่น (Admin)';
+        welcomeAdminBtnEl.addEventListener('click', async () => {
+          snookerAudio.unlock();
+          setInlineAuthError(welcomeAuthErrorEl, '');
+          const { createQuickAdminSessionAccount } = await import('/src/playerCloudSync.ts');
+          const adminAccount = createQuickAdminSessionAccount();
+          applyAuthenticatedAccount(adminAccount, false);
+          showRuleToast('เข้าสู่ระบบ Admin เรียบร้อย (ปลดล็อกไอเทมทั้งหมดแล้ว)', 'pot', 2400);
+        });
+        welcomeQuickActionsEl.prepend(welcomeAdminBtnEl);
+      }
 
       welcomeGuestBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
@@ -15621,7 +15683,12 @@
         }
         if (foulOptionOpen) {
           if (e.key === 'Enter' || e.key === ' ') {
-            if (document.activeElement === foulPutBackBtnEl) return;
+            if (
+              document.activeElement === foulPutBackBtnEl ||
+              document.activeElement === foulMissReplaceBtnEl
+            ) {
+              return;
+            }
             e.preventDefault();
             foulPlaySelfBtnEl?.click();
           } else if (e.key === 'Escape') {

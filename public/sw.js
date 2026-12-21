@@ -1,4 +1,4 @@
-const CACHE_NAME = 'royal-snooker-3d-v2';
+const CACHE_NAME = 'royal-snooker-3d-v3';
 const APP_SHELL_URLS = [
   '/',
   '/manifest.webmanifest',

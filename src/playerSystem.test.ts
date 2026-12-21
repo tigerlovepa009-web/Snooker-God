@@ -571,5 +571,346 @@ test('tied scores after final black enter Re-spotted Black and decide frame clea
   assert.equal(timeoutRes.nextMatch.players[0].score, 57);
 });
 
+test('final black foul (WPBSA 3.4(a)): non-tied score ends frame and leader wins', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2, bestOf: 3 });
 
+  // Case 1: Offender (P1) leads 50-40, scratches -> P2 gets +7 (50-47), P1 still wins frame
+  let match = createInitialMatchState(cfg);
+  match.frame.phase = 'clearing';
+  match.frame.target = 'black';
+  match.frame.redsRemaining = 0;
+  match.players[0].score = 50;
+  match.players[1].score = 40;
 
+  const onlyBlackLeft: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0, pocketedId: 'top-left' },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.184, vx: 0, vz: 0 },
+  ];
+
+  const resLead = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'black', pocketedIds: ['cue'], cueScratched: true },
+    onlyBlackLeft,
+  );
+  assert.equal(resLead.isFoul, true);
+  assert.equal(resLead.penaltyPoints, 7);
+  assert.equal(resLead.penaltyRecipientIndex, 1);
+  assert.equal(resLead.enteredRespottedBlack, false);
+  assert.deepEqual(resLead.coloursToRespot, []);
+  assert.equal(resLead.nextMatch.frame.phase, 'frame_over');
+  assert.equal(resLead.nextMatch.frame.target, 'none');
+  assert.equal(resLead.nextMatch.lastTurnReason, 'frame_over');
+  assert.equal(resLead.nextMatch.pendingFoulDecision, null);
+  assert.equal(resLead.nextMatch.players[0].score, 50);
+  assert.equal(resLead.nextMatch.players[1].score, 47);
+  assert.equal(resLead.nextMatch.frameWinnerIndex, 0);
+  assert.equal(resLead.nextMatch.players[0].framesWon, 1);
+
+  // Case 2: Offender (P1) leads 45-40, misses black -> P2 gets +7 (45-47), P2 wins frame
+  let match2 = createInitialMatchState(cfg);
+  match2.frame.phase = 'clearing';
+  match2.frame.target = 'black';
+  match2.frame.redsRemaining = 0;
+  match2.players[0].score = 45;
+  match2.players[1].score = 40;
+
+  const resFlip = applyShotToMatchState(
+    match2,
+    { firstContactBallId: null, pocketedIds: [], cueScratched: false },
+    [
+      { id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0 },
+      { id: 'black', x: 0, y: BALL_RADIUS, z: -8.184, vx: 0, vz: 0 },
+    ],
+  );
+  assert.equal(resFlip.isFoul, true);
+  assert.equal(resFlip.enteredRespottedBlack, false);
+  assert.equal(resFlip.nextMatch.frame.phase, 'frame_over');
+  assert.equal(resFlip.nextMatch.pendingFoulDecision, null);
+  assert.equal(resFlip.nextMatch.players[0].score, 45);
+  assert.equal(resFlip.nextMatch.players[1].score, 47);
+  assert.equal(resFlip.nextMatch.frameWinnerIndex, 1);
+  assert.equal(resFlip.nextMatch.players[1].framesWon, 1);
+});
+
+test('final black foul (WPBSA 3.4(a)): +7 penalty tying scores enters respotted_black instead of ending frame', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2, bestOf: 3 });
+  let match = createInitialMatchState(cfg);
+  match.frame.phase = 'clearing';
+  match.frame.target = 'black';
+  match.frame.redsRemaining = 0;
+  // P1 leads 50-43; P1 fouls on final black -> +7 to P2 -> 50-50 tie -> Re-spotted Black!
+  match.players[0].score = 50;
+  match.players[1].score = 43;
+
+  const blackOnTable: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6, vx: 0, vz: 0, pocketedId: 'bottom-left' },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.184, vx: 0, vz: 0 },
+  ];
+
+  const tieFoul = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'black', pocketedIds: ['cue'], cueScratched: true },
+    blackOnTable,
+  );
+  assert.equal(tieFoul.isFoul, true);
+  assert.equal(tieFoul.penaltyPoints, 7);
+  assert.equal(tieFoul.enteredRespottedBlack, true);
+  assert.deepEqual(tieFoul.coloursToRespot, ['black']);
+  assert.equal(tieFoul.nextMatch.frame.phase, 'respotted_black');
+  assert.equal(tieFoul.nextMatch.frame.target, 'black');
+  assert.equal(tieFoul.nextMatch.frameWinnerIndex, null);
+  assert.equal(tieFoul.nextMatch.pendingFoulDecision, null);
+  assert.equal(tieFoul.nextMatch.players[0].score, 50);
+  assert.equal(tieFoul.nextMatch.players[1].score, 50);
+  assert.equal(tieFoul.nextMatch.players[0].framesWon, 0);
+  assert.equal(tieFoul.nextMatch.players[1].framesWon, 0);
+  assert.equal(tieFoul.nextMatch.lastTurnReason, 'foul');
+});
+
+test('clearing foul with yellow pocketed detects snooker after respot (blocked on spot)', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  let match = createInitialMatchState(cfg);
+  match.frame.phase = 'clearing';
+  match.frame.target = 'yellow';
+  match.frame.redsRemaining = 0;
+
+  // Yellow spot is (1.642, 5.87); pink sits directly between cue (1.642, 0) and yellow's spot.
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 1.642, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'pink', x: 1.642, y: BALL_RADIUS, z: 3, vx: 0, vz: 0 },
+    { id: 'yellow', x: 4.5, y: -0.5, z: 9.2, vx: 0, vz: 0, pocketedId: 'bottom-right' },
+    { id: 'black', x: -3.0, y: BALL_RADIUS, z: -8, vx: 0, vz: 0 },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'pink', pocketedIds: ['yellow'], cueScratched: false },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.deepEqual(res.coloursToRespot, ['yellow']);
+  assert.ok(res.nextMatch.pendingFoulDecision);
+  assert.equal(res.nextMatch.pendingFoulDecision.snookeredOnTarget, true);
+  // Original balls array must not be mutated
+  assert.equal(ballsAfterShot[2].pocketedId, 'bottom-right');
+  assert.equal(ballsAfterShot[2].y, -0.5);
+
+  const playSelf = resolveFoulOption(res.nextMatch, 'play_self');
+  assert.equal(playSelf.frame.freeBallActive, true);
+  const putBack = resolveFoulOption(res.nextMatch, 'put_back');
+  assert.equal(putBack.frame.freeBallActive, false);
+});
+
+test('clearing foul with yellow pocketed returns snookeredOnTarget = false when spot is open after respot', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  let match = createInitialMatchState(cfg);
+  match.frame.phase = 'clearing';
+  match.frame.target = 'yellow';
+  match.frame.redsRemaining = 0;
+
+  // Pink is far to the side, leaving clear straight-line view from cue to yellow's spot (1.642, 5.87).
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 1.642, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'pink', x: -2.5, y: BALL_RADIUS, z: 3, vx: 0, vz: 0 },
+    { id: 'yellow', x: 4.5, y: -0.5, z: 9.2, vx: 0, vz: 0, pocketedId: 'bottom-right' },
+    { id: 'black', x: -3.0, y: BALL_RADIUS, z: -8, vx: 0, vz: 0 },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'pink', pocketedIds: ['yellow'], cueScratched: false },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.deepEqual(res.coloursToRespot, ['yellow']);
+  assert.ok(res.nextMatch.pendingFoulDecision);
+  assert.equal(res.nextMatch.pendingFoulDecision.snookeredOnTarget, false);
+  assert.equal(ballsAfterShot[2].pocketedId, 'bottom-right');
+});
+
+test('normal foul without any pocketed colour preserves exact behaviour', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'red_1', x: 2, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'blue', x: 0, y: BALL_RADIUS, z: 3, vx: 0, vz: 0 },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'blue', pocketedIds: [], cueScratched: false },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.deepEqual(res.coloursToRespot, []);
+  assert.equal(res.penaltyPoints, 5);
+  assert.equal(res.turnChanged, true);
+  assert.equal(res.nextMatch.activePlayerIndex, 1);
+  assert.equal(res.nextMatch.players[1].score, 5);
+  assert.equal(res.nextMatch.pendingFoulDecision?.snookeredOnTarget, false);
+  assert.equal(res.nextMatch.frame.freeBallActive, false);
+});
+
+test('cue scratch foul never grants Free Ball even if target would be blocked on yellow spot', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  match.frame.phase = 'clearing';
+  match.frame.target = 'yellow';
+  match.frame.redsRemaining = 0;
+
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 1.642, y: -0.5, z: 0, vx: 0, vz: 0, pocketedId: 'top-left' },
+    { id: 'pink', x: 1.642, y: BALL_RADIUS, z: 3, vx: 0, vz: 0 },
+    { id: 'yellow', x: 4.5, y: -0.5, z: 9.2, vx: 0, vz: 0, pocketedId: 'bottom-right' },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'pink', pocketedIds: ['cue', 'yellow'], cueScratched: true },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.equal(res.nextMatch.pendingFoulDecision?.cueScratched, true);
+  assert.equal(res.nextMatch.pendingFoulDecision?.snookeredOnTarget, false);
+  assert.equal(resolveFoulOption(res.nextMatch, 'play_self').frame.freeBallActive, false);
+});
+
+test('Foul & a Miss (a): foul where cue ball hits no ball sets isMissEligible = true', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'pink', x: 0, y: BALL_RADIUS, z: 1, vx: 0, vz: 0 },
+    { id: 'red_1', x: 0, y: BALL_RADIUS, z: 2, vx: 0, vz: 0 },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: null, pocketedIds: [], cueScratched: false },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.ok(res.nextMatch.pendingFoulDecision);
+  assert.equal(res.nextMatch.pendingFoulDecision.isMissEligible, true);
+});
+
+test('Foul & a Miss (b): foul after hitting wrong ball sets isMissEligible = false', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'red_1', x: 2, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'blue', x: 0, y: BALL_RADIUS, z: 3, vx: 0, vz: 0 },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'blue', pocketedIds: [], cueScratched: false },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.ok(res.nextMatch.pendingFoulDecision);
+  assert.equal(res.nextMatch.pendingFoulDecision.isMissEligible, false);
+});
+
+test('Foul & a Miss (c): cue scratch after hitting a ball sets isMissEligible = false', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 4.5, y: -0.5, z: 9.2, vx: 0, vz: 0, pocketedId: 'bottom-right' },
+    { id: 'red_1', x: 2, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+  ];
+
+  const res = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'red_1', pocketedIds: ['cue'], cueScratched: true },
+    ballsAfterShot,
+  );
+
+  assert.equal(res.isFoul, true);
+  assert.ok(res.nextMatch.pendingFoulDecision);
+  assert.equal(res.nextMatch.pendingFoulDecision.cueScratched, true);
+  assert.equal(res.nextMatch.pendingFoulDecision.isMissEligible, false);
+});
+
+test('Foul & a Miss (d): miss_replace when eligible returns turn to offender, keeps foul points, clears freeBallActive & pendingFoulDecision', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'pink', x: 0, y: BALL_RADIUS, z: 1, vx: 0, vz: 0 },
+    { id: 'red_1', x: 0, y: BALL_RADIUS, z: 2, vx: 0, vz: 0 },
+  ];
+
+  const foulRes = applyShotToMatchState(
+    match,
+    { firstContactBallId: null, pocketedIds: [], cueScratched: false },
+    ballsAfterShot,
+  );
+  assert.equal(foulRes.nextMatch.players[0].score, 0);
+  assert.equal(foulRes.nextMatch.players[1].score, 4);
+  assert.equal(foulRes.nextMatch.pendingFoulDecision?.snookeredOnTarget, true);
+  assert.equal(foulRes.nextMatch.pendingFoulDecision?.isMissEligible, true);
+
+  const replayed = resolveFoulOption(foulRes.nextMatch, 'miss_replace');
+  assert.equal(replayed.activePlayerIndex, 0);
+  assert.equal(replayed.frame.freeBallActive, false);
+  assert.equal(replayed.players[0].score, 0);
+  assert.equal(replayed.players[1].score, 4);
+  assert.equal(replayed.pendingFoulDecision, null);
+});
+
+test('Foul & a Miss (e): miss_replace when NOT eligible leaves match state unchanged', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'red_1', x: 2, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'blue', x: 0, y: BALL_RADIUS, z: 3, vx: 0, vz: 0 },
+  ];
+
+  const foulRes = applyShotToMatchState(
+    match,
+    { firstContactBallId: 'blue', pocketedIds: [], cueScratched: false },
+    ballsAfterShot,
+  );
+  assert.equal(foulRes.nextMatch.pendingFoulDecision?.isMissEligible, false);
+
+  const unchanged = resolveFoulOption(foulRes.nextMatch, 'miss_replace');
+  assert.deepEqual(unchanged, foulRes.nextMatch);
+});
+
+test('Foul & a Miss (f): play_self and put_back preserve existing behaviour on miss-eligible foul', () => {
+  const cfg = normalizeMatchConfig({ seatCount: 2 });
+  const match = createInitialMatchState(cfg);
+  const ballsAfterShot: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 0, vx: 0, vz: 0 },
+    { id: 'pink', x: 0, y: BALL_RADIUS, z: 1, vx: 0, vz: 0 },
+    { id: 'red_1', x: 0, y: BALL_RADIUS, z: 2, vx: 0, vz: 0 },
+  ];
+
+  const foulRes = applyShotToMatchState(
+    match,
+    { firstContactBallId: null, pocketedIds: [], cueScratched: false },
+    ballsAfterShot,
+  );
+
+  const playSelf = resolveFoulOption(foulRes.nextMatch, 'play_self');
+  assert.equal(playSelf.activePlayerIndex, 1);
+  assert.equal(playSelf.frame.freeBallActive, true);
+  assert.equal(playSelf.players[1].score, 4);
+  assert.equal(playSelf.pendingFoulDecision, null);
+
+  const putBack = resolveFoulOption(foulRes.nextMatch, 'put_back');
+  assert.equal(putBack.activePlayerIndex, 0);
+  assert.equal(putBack.frame.freeBallActive, false);
+  assert.equal(putBack.players[1].score, 4);
+  assert.equal(putBack.pendingFoulDecision, null);
+});

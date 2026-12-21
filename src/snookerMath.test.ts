@@ -1643,6 +1643,132 @@ test('respotted_black phase handles safety, pot win, and foul loss cleanly', () 
   assert.deepEqual(foulRes.coloursToRespot, []);
 });
 
+test('final black foul (WPBSA 3.4(a)): cue scratch ends frame immediately with +7 penalty and no respot', () => {
+  const blackOnTable: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0, pocketedId: 'top-left' },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.1, vx: 0, vz: 0 },
+  ];
+  const baseState = {
+    phase: 'clearing' as const,
+    target: 'black' as const,
+    playerScore: 50,
+    opponentScore: 40,
+    currentBreak: 0,
+    highBreak: 20,
+    redsRemaining: 0,
+    freeBallActive: false,
+    lastEvent: null,
+  };
+
+  // Scratch while leaving black on table
+  const scratchRes = evaluateSnookerShotOutcome(
+    baseState,
+    { firstContactBallId: 'black', pocketedIds: ['cue'], cueScratched: true },
+    blackOnTable,
+  );
+  assert.equal(scratchRes.isFoul, true);
+  assert.equal(scratchRes.nextState.opponentScore, 47);
+  assert.equal(scratchRes.nextState.playerScore, 50);
+  assert.equal(scratchRes.nextState.phase, 'frame_over');
+  assert.equal(scratchRes.nextState.target, 'none');
+  assert.deepEqual(scratchRes.coloursToRespot, []);
+
+  // Scratch while also potting the final black -> still frame_over, no redundant respot (tie-break handled by applyShotToMatchState)
+  const scratchAndPotBlackRes = evaluateSnookerShotOutcome(
+    baseState,
+    { firstContactBallId: 'black', pocketedIds: ['black', 'cue'], cueScratched: true },
+    [{ ...blackOnTable[0] }, { ...blackOnTable[1], pocketedId: 'top-right', y: -0.69 }],
+  );
+  assert.equal(scratchAndPotBlackRes.isFoul, true);
+  assert.equal(scratchAndPotBlackRes.nextState.opponentScore, 47);
+  assert.equal(scratchAndPotBlackRes.nextState.phase, 'frame_over');
+  assert.equal(scratchAndPotBlackRes.nextState.target, 'none');
+  assert.deepEqual(scratchAndPotBlackRes.coloursToRespot, []);
+});
+
+test('final black foul (WPBSA 3.4(a)): failing to hit black ends frame immediately with +7 penalty', () => {
+  const blackOnTable: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0 },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.1, vx: 0, vz: 0 },
+  ];
+  const missRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'clearing',
+      target: 'black',
+      playerScore: 45,
+      opponentScore: 40,
+      currentBreak: 0,
+      highBreak: 15,
+      redsRemaining: 0,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    { firstContactBallId: null, pocketedIds: [], cueScratched: false },
+    blackOnTable,
+  );
+  assert.equal(missRes.isFoul, true);
+  assert.equal(missRes.nextState.opponentScore, 47);
+  assert.equal(missRes.nextState.phase, 'frame_over');
+  assert.equal(missRes.nextState.target, 'none');
+  assert.deepEqual(missRes.coloursToRespot, []);
+});
+
+test('final black foul (WPBSA 3.4(a)): wrong first contact telemetry ends frame immediately with +7 penalty', () => {
+  // Note: when only cue and black remain physically on the table, no other ball exists to strike first.
+  // This simulates telemetry reporting another ball ('pink') as first contact during the final black.
+  const blackOnTable: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0 },
+    { id: 'black', x: 0, y: BALL_RADIUS, z: -8.1, vx: 0, vz: 0 },
+  ];
+  const wrongHitRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'clearing',
+      target: 'black',
+      playerScore: 50,
+      opponentScore: 40,
+      currentBreak: 0,
+      highBreak: 15,
+      redsRemaining: 0,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'pink', pocketedIds: [], cueScratched: false },
+    blackOnTable,
+  );
+  assert.equal(wrongHitRes.isFoul, true);
+  assert.equal(wrongHitRes.nextState.opponentScore, 47);
+  assert.equal(wrongHitRes.nextState.lastEvent?.reason, 'ต้องโดนลูกดำก่อน');
+  assert.equal(wrongHitRes.nextState.phase, 'frame_over');
+  assert.equal(wrongHitRes.nextState.target, 'none');
+  assert.deepEqual(wrongHitRes.coloursToRespot, []);
+});
+
+test('final black legal pot still ends frame immediately (+7, frame_over)', () => {
+  const cueOnly: PhysicsBall[] = [
+    { id: 'cue', x: 0, y: BALL_RADIUS, z: 6.5, vx: 0, vz: 0 },
+  ];
+  const potRes = evaluateSnookerShotOutcome(
+    {
+      phase: 'clearing',
+      target: 'black',
+      playerScore: 50,
+      opponentScore: 40,
+      currentBreak: 0,
+      highBreak: 20,
+      redsRemaining: 0,
+      freeBallActive: false,
+      lastEvent: null,
+    },
+    { firstContactBallId: 'black', pocketedIds: ['black'], cueScratched: false },
+    cueOnly,
+  );
+  assert.equal(potRes.isFoul, false);
+  assert.equal(potRes.nextState.playerScore, 57);
+  assert.equal(potRes.nextState.phase, 'frame_over');
+  assert.equal(potRes.nextState.target, 'none');
+  assert.deepEqual(potRes.coloursToRespot, []);
+});
+
 
 
 

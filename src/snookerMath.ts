@@ -2631,6 +2631,16 @@ export function evaluateSnookerShotOutcome(
 
   if (isFoul) {
     const penalty = Math.max(4, targetValue, firstContactValue, maxPottedValue);
+    const isFinalBlackFoul =
+      state.phase === 'clearing' &&
+      state.target === 'black' &&
+      redsLeft === 0 &&
+      !SNOOKER_COLOUR_IDS.some((cid) => {
+        if (cid === 'black') return false;
+        if (respotSet.has(cid)) return true;
+        const b = ballsAfterShot.find((ball) => ball.id === cid);
+        return Boolean(b && !b.pocketedId && b.y >= 0);
+      });
     let nextPhase: SnookerFramePhase = state.phase;
     let nextTarget: SnookerTarget = state.target;
 
@@ -2640,6 +2650,12 @@ export function evaluateSnookerShotOutcome(
     } else if (redsLeft > 0) {
       nextPhase = 'reds_cycle';
       nextTarget = 'red';
+    } else if (isFinalBlackFoul) {
+      // WPBSA Section 3 Rule 4(a): first score or foul on the final black ends the frame;
+      // applyShotToMatchState resolves winner or enters respotted_black if scores tie.
+      nextPhase = 'frame_over';
+      nextTarget = 'none';
+      coloursToRespot = [];
     } else if (nextClearingColour) {
       nextPhase = 'clearing';
       nextTarget = nextClearingColour;
