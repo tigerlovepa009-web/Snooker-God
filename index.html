@@ -5042,7 +5042,7 @@
             </div>
             <div class="title-setup-row">
               <label class="title-setup-label" for="welcomeRegPassword">รหัสผ่าน</label>
-              <input id="welcomeRegPassword" class="auth-input" type="password" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 4 ตัวอักษร)" autocomplete="new-password" />
+              <input id="welcomeRegPassword" class="auth-input" type="password" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="new-password" />
             </div>
             <button type="submit" class="title-btn title-btn-primary auth-submit-btn">สร้างบัญชี &amp; เริ่มเล่น</button>
           </form>
@@ -5747,7 +5747,7 @@
               </div>
               <div class="title-setup-row">
                 <label class="title-setup-label" for="regPassword">รหัสผ่าน</label>
-                <input id="regPassword" class="auth-input" type="password" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 4 ตัวอักษร)" autocomplete="new-password" />
+                <input id="regPassword" class="auth-input" type="password" placeholder="ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" autocomplete="new-password" />
               </div>
               <button type="submit" class="title-btn title-btn-primary auth-submit-btn">สร้างบัญชี &amp; เริ่มเล่น</button>
             </form>
@@ -6064,6 +6064,10 @@
         recordFinishedBreak,
         recordLiveBreakPeak,
       } from '/src/careerStats.ts';
+      import {
+        resolvePostShotBreakAction,
+        shouldOpenFrameSummary,
+      } from '/src/frameFlow.ts';
       import {
         APPEARANCE_STORAGE_KEY,
         createDefaultTableAppearance,
@@ -11702,6 +11706,42 @@
         updateConcedeButtonState();
       }
 
+      function formatFrameSummaryReason(state) {
+        const playersCount = state?.players?.length ?? 0;
+        const lastEvent = state?.frame?.lastEvent ?? null;
+        const tail =
+          playersCount === 1
+            ? `แข่ง ${state.currentFrameNumber}/${state.bestOf} เฟรม`
+            : `ต้องการชนะ ${state.winsRequired} เฟรม`;
+
+        if (state.frameEndReason === 'conceded') {
+          return 'อีกฝ่ายขอยอมแพ้เฟรม (แต้มตามเกินลูกบนโต๊ะ)';
+        }
+        if (state.frameEndReason === 'respotted_black') {
+          const isTimeout =
+            typeof lastEvent?.reason === 'string' && lastEvent.reason.includes('หมดเวลา');
+          if (isTimeout) {
+            return playersCount === 1
+              ? `จบเฟรมเพราะหมดเวลา 45 วินาที ในช็อตชิงดำ · ${tail}`
+              : `จบเฟรมเพราะหมดเวลา 45 วินาที ในช็อตชิงดำ (Re-spotted Black) · ${tail}`;
+          }
+          return playersCount === 1
+            ? `ชนะด้วยการชิงดำ · ${tail}`
+            : `ชนะด้วยการชิงดำ (Re-spotted Black) · ${tail}`;
+        }
+        if (state.frameEndReason === 'cleared' && lastEvent?.type === 'foul') {
+          const foulReason =
+            typeof lastEvent.reason === 'string' ? lastEvent.reason.trim() : '';
+          const head = foulReason
+            ? `จบเฟรมจากการฟาวล์ลูกดำลูกสุดท้าย (${foulReason})`
+            : 'จบเฟรมจากการฟาวล์ลูกดำลูกสุดท้าย';
+          return `${head} · ${tail}`;
+        }
+        return playersCount === 1
+          ? `เคลียร์ลูกครบโต๊ะ · ${tail}`
+          : `เคลียร์ลูกหมดโต๊ะ · ${tail}`;
+      }
+
       function openFrameSummaryModal() {
         cancelBotTurn();
         endCuePlacementDrag();
@@ -11825,18 +11865,7 @@
         }
 
         if (fsReasonEl) {
-          if (matchState.frameEndReason === 'conceded') {
-            fsReasonEl.textContent = 'อีกฝ่ายขอยอมแพ้เฟรม (แต้มตามเกินลูกบนโต๊ะ)';
-          } else if (matchState.frameEndReason === 'respotted_black') {
-            fsReasonEl.textContent =
-              matchState.players.length === 1
-                ? `ชนะด้วยการชิงดำ · แข่ง ${matchState.currentFrameNumber}/${matchState.bestOf} เฟรม`
-                : `ชนะด้วยการชิงดำ (Re-spotted Black) · ต้องการชนะ ${matchState.winsRequired} เฟรม`;
-          } else if (matchState.players.length === 1) {
-            fsReasonEl.textContent = `เคลียร์ลูกครบโต๊ะ · แข่ง ${matchState.currentFrameNumber}/${matchState.bestOf} เฟรม`;
-          } else {
-            fsReasonEl.textContent = `เคลียร์ลูกหมดโต๊ะ · ต้องการชนะ ${matchState.winsRequired} เฟรม`;
-          }
+          fsReasonEl.textContent = formatFrameSummaryReason(matchState);
         }
 
         if (fsScorelineEl) {
@@ -13087,7 +13116,6 @@
                 flushSpectatorSoundEvents(Infinity);
               }
               // Evaluate official snooker rules, match turn, and respot any colour balls BEFORE D-Zone cue respot
-              let shotEvType = null;
               let enteredRespottedBlackNow = false;
               if (appMode === 'play' && !potDemoActive && shotTelemetry.active) {
                 const shooterRole = shotTelemetry.shooterRole;
@@ -13119,28 +13147,52 @@
                 }
 
                 const ev = matchState.frame.lastEvent;
-                shotEvType = ev?.type ?? null;
                 let newHighRecordMsg = '';
 
                 if (shooterRole === 'human') {
                   const shooterAfter = matchState.players[shooterIdx];
-                  if (ev?.type === 'pot' && shooterAfter && shooterAfter.currentBreak > preBreak) {
+                  const breakAction = resolvePostShotBreakAction({
+                    eventType: ev?.type,
+                    preShotBreak: preBreak,
+                    postShotBreak: shooterAfter?.currentBreak ?? 0,
+                    shotPoints: ev?.points ?? 0,
+                    enteredRespottedBlackNow,
+                  });
+                  if (breakAction.action === 'record_live_peak') {
                     const prevBest = careerStats.allTimeHighBreak;
                     const peakRes = recordLiveBreakPeak(
                       careerStats,
                       shooterName,
-                      shooterAfter.currentBreak,
+                      breakAction.breakPoints,
                     );
                     careerStats = peakRes.nextStats;
                     saveCareerStats();
                     syncTitleStatsSummary();
-                    if (peakRes.isNewAllTimeRecord && prevBest > 0 && shooterAfter.currentBreak >= 15) {
-                      newHighRecordMsg = ` · สถิติ High Break ใหม่ ${shooterAfter.currentBreak}!`;
+                    if (
+                      breakAction.allowNewRecordToast &&
+                      peakRes.isNewAllTimeRecord &&
+                      prevBest > 0 &&
+                      breakAction.breakPoints >= 15
+                    ) {
+                      newHighRecordMsg = ` · สถิติ High Break ใหม่ ${breakAction.breakPoints}!`;
                     }
-                  } else if ((ev?.type === 'miss' || ev?.type === 'foul') && preBreak >= 50) {
-                    careerStats = recordFinishedBreak(careerStats, shooterName, preBreak);
+                  } else if (breakAction.action === 'record_finished') {
+                    const prevBest = careerStats.allTimeHighBreak;
+                    careerStats = recordFinishedBreak(
+                      careerStats,
+                      shooterName,
+                      breakAction.breakPoints,
+                    );
                     saveCareerStats();
                     syncTitleStatsSummary();
+                    if (
+                      breakAction.allowNewRecordToast &&
+                      careerStats.allTimeHighBreak > prevBest &&
+                      prevBest > 0 &&
+                      breakAction.breakPoints >= 15
+                    ) {
+                      newHighRecordMsg = ` · สถิติ High Break ใหม่ ${breakAction.breakPoints}!`;
+                    }
                   }
                 }
 
@@ -13184,8 +13236,6 @@
                       'foul',
                       3600,
                     );
-                  } else if (ev.type === 'frame_over') {
-                    openFrameSummaryModal();
                   } else if (ev.type === 'pot') {
                     if (respotted.length > 0) {
                       const rec = respotted[0];
@@ -13210,6 +13260,10 @@
                   } else if (ev.type === 'miss' && matchRes.turnChanged && activeSeat) {
                     showRuleToast(`เปลี่ยนตา · ${activeSeat.name}`, 'respot', 2000);
                   }
+                }
+
+                if (shouldOpenFrameSummary(ev?.type, matchState.frame.phase, frameSummaryOpen)) {
+                  openFrameSummaryModal();
                 }
               }
 
@@ -13298,7 +13352,7 @@
                   } else {
                     lastShotInitiatorSlot = null;
                   }
-                  if (!frameSummaryOpen && shotEvType !== 'frame_over') {
+                  if (!frameSummaryOpen && matchState.frame.phase !== 'frame_over') {
                     const pendingDec = matchState.pendingFoulDecision;
                     const deciderSeat = pendingDec
                       ? matchState.players[pendingDec.deciderIndex]
@@ -14335,6 +14389,12 @@
           const msg = 'กรุณากรอกชื่อ User ID และรหัสผ่านให้ครบถ้วน';
           setInlineAuthError(errorEl, msg);
           showRuleToast(msg, 'foul', 2200);
+          return;
+        }
+        if (password.length < 8) {
+          const msg = 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร';
+          setInlineAuthError(errorEl, msg);
+          showRuleToast(msg, 'foul', 2600);
           return;
         }
         setInlineAuthError(errorEl, '');

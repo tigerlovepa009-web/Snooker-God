@@ -1,4 +1,5 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import type { FoulOptionChoice } from './playerSystem';
 
 export interface OnlineRoomRow {
   room_code: string;
@@ -81,7 +82,7 @@ export type OnlineBroadcastEvent =
     }
   | { type: 'sound_events'; shotId: string; events: SoundEventItem[] }
   | { type: 'state_sync'; shotId?: string; snapshot: unknown }
-  | { type: 'foul_decision'; slotIndex: number; choice: 'play_self' | 'put_back'; snapshot?: unknown }
+  | { type: 'foul_decision'; slotIndex: number; choice: FoulOptionChoice; snapshot?: unknown }
   | { type: 'next_frame'; slotIndex: number; resetMatch?: boolean; snapshot?: unknown };
 
 const CLIENT_ID_STORAGE_KEY = 'snooker_online_client_id_v1';
