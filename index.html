@@ -794,12 +794,6 @@
         color: #1c1005;
       }
 
-      .overhead-icon-btn.is-active {
-        background: #2563eb;
-        border-color: rgba(191, 219, 254, 0.8);
-        color: #ffffff;
-      }
-
       .mode-btn:focus-visible,
       .cue-pull-track:focus-visible,
       .cue-spin-pad:focus-visible,
@@ -4911,6 +4905,25 @@
         </svg>
         <span>เสียง</span>
       </button>
+      <label
+        for="masterVolumeSlider"
+        style="display:flex;flex-direction:column;gap:4px;width:100%;padding:6px 10px 8px;border-radius:8px;background:rgba(255,255,255,0.04);color:#f5ebd6;font-size:12px;font-weight:600;box-sizing:border-box;"
+      >
+        <span style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span>ระดับเสียง</span>
+          <span id="masterVolumeValue" style="color:#fde68a;font-variant-numeric:tabular-nums;">100%</span>
+        </span>
+        <input
+          type="range"
+          id="masterVolumeSlider"
+          min="0"
+          max="100"
+          step="1"
+          value="100"
+          aria-label="ระดับเสียง"
+          style="width:100%;accent-color:#d4a84f;cursor:pointer;margin:0;"
+        />
+      </label>
       <button
         type="button"
         id="menuGuideBtn"
@@ -5628,7 +5641,7 @@
           </div>
           <div class="guide-item">
             <span class="guide-item-title">สกรู / ไซด์ (Cue Spin) &amp; มุมมองโต๊ะ</span>
-            <span class="guide-item-desc">แตะลูกขาวมุมซ้ายล่างเพื่อปรับจุดตี กดปุ่มหรือคีย์ <strong>V</strong> เพื่อเหลือบมองจากด้านบน (Overhead) หรือกดไอคอนดวงตาเพื่อหมุนโต๊ะ 3 มิติอิสระ</span>
+            <span class="guide-item-desc">แตะลูกขาวมุมซ้ายล่างเพื่อปรับจุดตี หรือกดไอคอนดวงตาเพื่อหมุนโต๊ะ 3 มิติอิสระ</span>
           </div>
         </div>
       </div>
@@ -5653,7 +5666,7 @@
         </div>
       </div>
       <div class="stats-footer">
-        <span class="stats-kpi-sub">คีย์ลัด: V มุมมองบน · Shift เล็งละเอียด · Esc ยกเลิกแรงแทง</span>
+        <span class="stats-kpi-sub">คีย์ลัด: Shift เล็งละเอียด · Esc ยกเลิกแรงแทง · เสียงลูกชนจาก <a href="https://www.zapsplat.com" target="_blank" rel="noopener noreferrer" style="color:#fde68a;text-decoration:underline;">ZapSplat</a></span>
         <button type="button" id="guideDoneBtn" class="stats-mini-btn">เข้าใจแล้ว</button>
       </div>
     </section>
@@ -5837,20 +5850,6 @@
     <div id="cueSpinTriggerWrap" class="cue-spin-trigger-wrap">
       <button
         type="button"
-        id="overheadGlanceBtn"
-        class="view-mode-icon-btn overhead-icon-btn"
-        aria-label="มุมมองจากด้านบน (V)"
-        aria-pressed="false"
-        title="มุมมองจากด้านบน (V)"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="5" width="18" height="14" rx="2" />
-          <line x1="9" y1="5" x2="9" y2="19" />
-          <circle cx="15" cy="12" r="2" fill="currentColor" />
-        </svg>
-      </button>
-      <button
-        type="button"
         id="fineAimToggleBtn"
         class="view-mode-icon-btn fine-aim-icon-btn"
         aria-label="เปิด/ปิด โหมดเล็งละเอียด (Fine Aim)"
@@ -6028,6 +6027,12 @@
         computeTitleShowcaseFraming as computeSharedTitleShowcaseFraming,
       } from '/src/snookerMath.ts';
       import { SnookerAudioEngine } from '/src/snookerAudio.ts';
+      import {
+        createNearMissTracker,
+        resetNearMissTracker,
+        updateNearMissTracker,
+        shouldTriggerCrowdOoh,
+      } from '/src/nearMiss.ts';
       import {
         AI_CONFIG_STORAGE_KEY,
         AI_DIFFICULTY_PROFILES,
@@ -6864,17 +6869,17 @@
 
       const ivoryHoodTextures = createIvoryLeatherHoodTextures();
 
-      // Sculpted warm ivory leather pocket hood material (#E6DAC3 + delicate double-row stitching)
+      // Rich dark espresso leather pocket hood material blending seamlessly with rosewood rails
       const ivoryPocketMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
+        color: 0x3b2519,
         map: ivoryHoodTextures.map,
         bumpMap: ivoryHoodTextures.bumpMap,
-        bumpScale: 0.011,
-        roughness: 0.72,
+        bumpScale: 0.009,
+        roughness: 0.74,
         metalness: 0.0,
-        clearcoat: 0.02,
-        clearcoatRoughness: 0.55,
-        envMapIntensity: 0.08,
+        clearcoat: 0.06,
+        clearcoatRoughness: 0.52,
+        envMapIntensity: 0.16,
       });
 
       function createBrushedBrassTexture() {
@@ -7033,15 +7038,15 @@
       const ivoryShieldTextures = createLeatherShieldTextures();
 
       const ivoryShieldMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
+        color: 0x311d13,
         map: ivoryShieldTextures.map,
         bumpMap: ivoryShieldTextures.bumpMap,
-        bumpScale: 0.012,
-        roughness: 0.72,
+        bumpScale: 0.01,
+        roughness: 0.76,
         metalness: 0.0,
-        clearcoat: 0.02,
+        clearcoat: 0.05,
         clearcoatRoughness: 0.55,
-        envMapIntensity: 0.08,
+        envMapIntensity: 0.14,
         side: THREE.DoubleSide,
       });
 
@@ -7200,13 +7205,14 @@
       }
 
       const pocketNetMaterial = new THREE.MeshStandardMaterial({
+        color: 0x8d7e6c,
         map: createPocketNetTexture(),
         transparent: true,
         alphaTest: 0.24,
         side: THREE.DoubleSide,
-        roughness: 0.86,
+        roughness: 0.88,
         metalness: 0.0,
-        envMapIntensity: 0.18,
+        envMapIntensity: 0.12,
       });
 
       const pocketFringeMaterial = new THREE.MeshStandardMaterial({
@@ -7659,28 +7665,40 @@
         return geo;
       }
 
-      // Flush cross-section sitting +0.002 proud of rail bevel tips to prevent coplanar z-fighting at wood seams
+      // Flush low-profile cross-section tapering gently into the pocket throat (+0.001 over rail top 0.235)
       const sharedFlushCollarProfile = [
-        { s: 0.0, pullOut: 0.0, y: 0.060 },
-        { s: 0.0, pullOut: 0.0, y: 0.205 },
-        { s: 0.025, pullOut: 0.0, y: 0.228 },
-        { s: 0.08, pullOut: 0.0, y: 0.237 },
-        { s: 0.88, pullOut: 0.0, y: 0.237 },
-        { s: 1.0, pullOut: 0.023, y: 0.237 },
-        { s: 1.0, pullOut: 0.007, y: 0.226 },
-        { s: 1.0, pullOut: -0.002, y: 0.210 },
+        { s: 0.0, pullOut: 0.0, y: 0.062 },
+        { s: 0.0, pullOut: 0.0, y: 0.194 },
+        { s: 0.035, pullOut: 0.0, y: 0.214 },
+        { s: 0.10, pullOut: 0.0, y: 0.228 },
+        { s: 0.24, pullOut: 0.0, y: 0.235 },
+        { s: 0.88, pullOut: 0.0, y: 0.236 },
+        { s: 1.0, pullOut: 0.024, y: 0.236 },
+        { s: 1.0, pullOut: 0.008, y: 0.225 },
+        { s: 1.0, pullOut: -0.002, y: 0.208 },
         { s: 1.0, pullOut: -0.002, y: 0.085 },
         { s: 1.0, pullOut: 0.007, y: 0.070 },
-        { s: 1.0, pullOut: 0.023, y: 0.058 },
+        { s: 1.0, pullOut: 0.024, y: 0.058 },
         { s: 0.0, pullOut: 0.0, y: 0.058 },
       ];
 
-      // Flush cream leather corner rim centered at (5.20, 10.20): Side seam (z=9.68) -> tight r=0.325 arc -> End seam (x=4.68)
+      // Thin rounded brushed-brass lip hugging only the inner rim of each pocket opening
+      const sharedBrassMouthLipProfile = [
+        { s: 0.0, pullOut: 0.0, y: 0.196 },
+        { s: 0.015, pullOut: 0.0, y: 0.219 },
+        { s: 0.045, pullOut: 0.0, y: 0.234 },
+        { s: 0.085, pullOut: 0.0, y: 0.239 },
+        { s: 0.105, pullOut: 0.0, y: 0.232 },
+        { s: 0.085, pullOut: 0.0, y: 0.218 },
+        { s: 0.0, pullOut: 0.0, y: 0.192 },
+      ];
+
+      // Slim dark espresso corner rim centered at (5.20, 10.20) with wider r=0.362 mouth clearance (> 0.3576 ball-edge corridor)
       function evalCornerPocketInnerCurve(t) {
-        const r = 0.325;
+        const r = 0.362;
         if (t <= 0.14) {
           const s = t / 0.14;
-          return { x: 0.23, z: -0.52 + s * (0.52 - 0.23) };
+          return { x: 0.232 + s * (0.256 - 0.232), z: -0.522 + s * (0.522 - 0.256) };
         }
         if (t < 0.86) {
           const s = (t - 0.14) / 0.72;
@@ -7688,13 +7706,13 @@
           return { x: Math.cos(ang) * r, z: Math.sin(ang) * r };
         }
         const s = (t - 0.86) / 0.14;
-        return { x: -0.23 - s * (0.52 - 0.23), z: 0.23 };
+        return { x: -0.256 - s * (0.522 - 0.256), z: 0.256 - s * (0.256 - 0.232) };
       }
 
       function evalCornerPocketOuterCurve(t) {
         if (t <= 0.18) {
           const s = t / 0.18;
-          return { x: 0.74, z: -0.52 + s * 0.6 };
+          return { x: 0.74, z: -0.522 + s * 0.602 };
         }
         if (t < 0.82) {
           const s = (t - 0.18) / 0.64;
@@ -7702,7 +7720,7 @@
           return { x: 0.08 + Math.cos(ang) * 0.66, z: 0.08 + Math.sin(ang) * 0.66 };
         }
         const s = (t - 0.82) / 0.18;
-        return { x: 0.08 - s * 0.6, z: 0.74 };
+        return { x: 0.08 - s * 0.602, z: 0.74 };
       }
 
       const sharedCornerLeatherHoodGeo = (() => {
@@ -7807,6 +7825,24 @@
         return buildLeatherShieldGeometry(pts, 0.086, -0.220, -0.105, 0.024, 2.0, 0.055);
       })();
 
+      const sharedCornerBrassLipGeo = (() => {
+        const segs = 32;
+        const arcPairs = [];
+        for (let i = 0; i <= segs; i++) {
+          const t = 0.145 + (i / segs) * 0.71;
+          const inner = evalCornerPocketInnerCurve(t);
+          const outer = evalCornerPocketOuterCurve(t);
+          arcPairs.push({
+            ix: inner.x,
+            iz: inner.z,
+            ox: outer.x,
+            oz: outer.z,
+            u: t,
+          });
+        }
+        return createSweptPocketBandGeometry(arcPairs, sharedBrassMouthLipProfile, 1.0);
+      })();
+
       function createCornerPocketAssembly(xSign, zSign) {
         const group = new THREE.Group();
         group.name = `CornerPocketAssembly_${xSign > 0 ? 'R' : 'L'}_${zSign > 0 ? 'B' : 'T'}`;
@@ -7822,6 +7858,11 @@
         leatherHood.receiveShadow = true;
         group.add(leatherHood);
 
+        const brassLip = new THREE.Mesh(sharedCornerBrassLipGeo, brassPlateMaterial);
+        brassLip.castShadow = true;
+        brassLip.receiveShadow = true;
+        group.add(brassLip);
+
         const leatherShield = new THREE.Mesh(sharedCornerShieldGeo, ivoryShieldMaterial);
         leatherShield.castShadow = true;
         leatherShield.receiveShadow = true;
@@ -7830,7 +7871,7 @@
         return group;
       }
 
-      // Middle leather U-collar + centered stitched pocket shield wrapping neatly around middle net
+      // Middle pocket dark espresso strap + slim brushed-brass inner mouth trim
       function createMiddlePocketAssembly(xSign) {
         const segs = 28;
         const arcPairs = [];
@@ -7838,8 +7879,8 @@
           const t = i / segs;
           const ang = -Math.PI / 2 + Math.PI * t;
           arcPairs.push({
-            ix: 5.43 + 0.215 * Math.cos(ang),
-            iz: 0.285 * Math.sin(ang),
+            ix: 5.43 + 0.236 * Math.cos(ang),
+            iz: 0.308 * Math.sin(ang),
             ox: 5.94,
             oz: 0.46 * Math.sin(ang),
             u: t,
@@ -7847,6 +7888,19 @@
         }
 
         const leatherGeo = createSweptPocketBandGeometry(arcPairs, sharedFlushCollarProfile, 1.35);
+        const brassPairs = [];
+        for (let i = 0; i <= segs; i++) {
+          const t = 0.08 + (i / segs) * 0.84;
+          const ang = -Math.PI / 2 + Math.PI * t;
+          brassPairs.push({
+            ix: 5.43 + 0.234 * Math.cos(ang),
+            iz: 0.306 * Math.sin(ang),
+            ox: 5.94,
+            oz: 0.456 * Math.sin(ang),
+            u: t,
+          });
+        }
+        const brassLipGeo = createSweptPocketBandGeometry(brassPairs, sharedBrassMouthLipProfile, 1.0);
 
         const shieldPts = [];
         const shieldSegs = 28;
@@ -7878,6 +7932,11 @@
         leatherHood.castShadow = true;
         leatherHood.receiveShadow = true;
         group.add(leatherHood);
+
+        const brassLip = new THREE.Mesh(brassLipGeo, brassPlateMaterial);
+        brassLip.castShadow = true;
+        brassLip.receiveShadow = true;
+        group.add(brassLip);
 
         const leatherShield = new THREE.Mesh(shieldGeo, ivoryShieldMaterial);
         leatherShield.castShadow = true;
@@ -7932,37 +7991,37 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, w, h);
 
-        // Deep top recess shadow under the flush cream leather rim (y = 0..14)
-        ctx.fillStyle = 'rgba(20, 16, 15, 0.96)';
-        ctx.fillRect(0, 0, w, 14);
+        // Deep top recess shadow under the pocket rim (y = 0..16)
+        ctx.fillStyle = 'rgba(10, 8, 8, 0.98)';
+        ctx.fillRect(0, 0, w, 16);
 
-        // Recessed dark slot backing behind vertical leather tabs/lacing (y = 14..54)
-        ctx.fillStyle = 'rgba(26, 22, 20, 0.92)';
-        ctx.fillRect(0, 14, w, 40);
+        // Dark recessed leather collar slot backing (y = 16..54)
+        ctx.fillStyle = 'rgba(12, 10, 10, 0.96)';
+        ctx.fillRect(0, 16, w, 38);
 
-        // Double horizontal cream leather rim bands
-        ctx.fillStyle = 'rgba(226, 218, 202, 0.99)';
-        ctx.fillRect(0, 14, w, 7);
-        ctx.fillStyle = 'rgba(245, 240, 230, 0.96)';
-        ctx.fillRect(0, 15, w, 2.5);
+        // Muted dark-brown leather rim bands (avoids blinding chalk-white cage look)
+        ctx.fillStyle = 'rgba(72, 56, 42, 0.95)';
+        ctx.fillRect(0, 16, w, 6.5);
+        ctx.fillStyle = 'rgba(108, 86, 62, 0.85)';
+        ctx.fillRect(0, 17, w, 2);
 
-        ctx.fillStyle = 'rgba(218, 208, 190, 0.98)';
-        ctx.fillRect(0, 46, w, 6.5);
+        ctx.fillStyle = 'rgba(66, 52, 38, 0.94)';
+        ctx.fillRect(0, 46, w, 6);
 
-        // Crisp vertical cream lacing tabs creating recessed dark slots between every tab
+        // Subtle dark-cord lacing tabs along collar
         const tieCount = 18;
         const tieStep = w / tieCount;
         for (let i = 0; i < tieCount; i++) {
           const x = (i + 0.5) * tieStep;
-          ctx.fillStyle = 'rgba(78, 66, 54, 0.9)';
-          ctx.fillRect(x - 4.2, 6, 8.4, 46);
-          ctx.fillStyle = 'rgba(232, 224, 208, 0.99)';
-          ctx.fillRect(x - 2.8, 6, 5.6, 45);
-          ctx.fillStyle = 'rgba(248, 243, 234, 0.96)';
-          ctx.fillRect(x - 1.2, 7, 2.2, 42);
+          ctx.fillStyle = 'rgba(26, 20, 16, 0.9)';
+          ctx.fillRect(x - 4.0, 8, 8.0, 44);
+          ctx.fillStyle = 'rgba(84, 68, 52, 0.92)';
+          ctx.fillRect(x - 2.6, 8, 5.2, 43);
+          ctx.fillStyle = 'rgba(116, 94, 70, 0.85)';
+          ctx.fillRect(x - 1.1, 9, 2.2, 40);
         }
 
-        // Bold braided diamond mesh cords below the laced collar (y = 52..256)
+        // Muted braided cord mesh below collar so pocket reads deep & dark from above
         ctx.save();
         ctx.beginPath();
         ctx.rect(0, 52, w, h - 52);
@@ -7970,7 +8029,7 @@
         ctx.lineCap = 'round';
         const step = 36.5714;
         for (let offset = -w; offset <= w * 2; offset += step) {
-          ctx.strokeStyle = 'rgba(42, 34, 26, 0.68)';
+          ctx.strokeStyle = 'rgba(14, 11, 10, 0.88)';
           ctx.lineWidth = 7.4;
           ctx.beginPath();
           ctx.moveTo(offset, 50);
@@ -7981,8 +8040,8 @@
           ctx.lineTo(offset, h);
           ctx.stroke();
 
-          ctx.strokeStyle = 'rgba(226, 216, 198, 0.98)';
-          ctx.lineWidth = 5.0;
+          ctx.strokeStyle = 'rgba(92, 78, 62, 0.92)';
+          ctx.lineWidth = 4.2;
           ctx.beginPath();
           ctx.moveTo(offset, 50);
           ctx.lineTo(offset + 204, h);
@@ -8066,14 +8125,14 @@
         }
 
         const sharedCornerUpperNetGeo = buildCornerFunnelFromRings([
-          { r: 0.322, y: 0.208 },
-          { r: 0.302, y: 0.085 },
+          { r: 0.358, y: 0.206 },
+          { r: 0.318, y: 0.085 },
           { r: 0.282, y: -0.042 },
         ]);
 
         const sharedCornerCavityGeo = buildCornerFunnelFromRings([
-          { r: 0.332, y: 0.208 },
-          { r: 0.314, y: 0.085 },
+          { r: 0.366, y: 0.206 },
+          { r: 0.328, y: 0.085 },
           { r: 0.296, y: -0.046 },
         ]);
 
@@ -8148,9 +8207,9 @@
 
             const upperNetArcMesh = new THREE.Mesh(
               buildMiddleBridge([
-                { cxOff: 0.21, rx: 0.212, rz: 0.282, y: 0.202, a0: -Math.PI * 0.48, a1: Math.PI * 0.48 },
-                { cxOff: 0.11, rx: 0.235, rz: 0.276, y: 0.090, a0: -Math.PI * 0.46, a1: Math.PI * 0.46 },
-                { cxOff: 0.0, rx: 0.268, rz: 0.268, y: -0.042, a0: -Math.PI * 0.44, a1: Math.PI * 0.44 },
+                { cxOff: 0.21, rx: 0.232, rz: 0.304, y: 0.204, a0: -Math.PI * 0.56, a1: Math.PI * 0.56 },
+                { cxOff: 0.11, rx: 0.246, rz: 0.292, y: 0.090, a0: -Math.PI * 0.54, a1: Math.PI * 0.54 },
+                { cxOff: 0.0, rx: 0.268, rz: 0.270, y: -0.042, a0: -Math.PI * 0.52, a1: Math.PI * 0.52 },
               ]),
               upperPocketNetMaterial,
             );
@@ -8159,9 +8218,9 @@
 
             const cavityMesh = new THREE.Mesh(
               buildMiddleBridge([
-                { cxOff: 0.22, rx: 0.232, rz: 0.302, y: 0.204, a0: -Math.PI * 0.5, a1: Math.PI * 0.5 },
-                { cxOff: 0.12, rx: 0.258, rz: 0.296, y: 0.090, a0: -Math.PI * 0.48, a1: Math.PI * 0.48 },
-                { cxOff: 0.0, rx: 0.292, rz: 0.292, y: -0.046, a0: -Math.PI * 0.46, a1: Math.PI * 0.46 },
+                { cxOff: 0.22, rx: 0.248, rz: 0.320, y: 0.206, a0: -Math.PI * 0.58, a1: Math.PI * 0.58 },
+                { cxOff: 0.12, rx: 0.266, rz: 0.308, y: 0.090, a0: -Math.PI * 0.56, a1: Math.PI * 0.56 },
+                { cxOff: 0.0, rx: 0.292, rz: 0.294, y: -0.046, a0: -Math.PI * 0.54, a1: Math.PI * 0.54 },
               ]),
               cavityBackMaterial,
             );
@@ -9195,7 +9254,6 @@
         shooterRole: 'human',
         preShotBreak: 0,
       };
-      let overheadGlanceActive = false;
       let guideModalOpen = false;
       let activeGuideTab = 'controls';
       let lastClockWarnSec = -1;
@@ -9811,7 +9869,6 @@
       const rotateGuardHintEl = document.getElementById('rotateGuardHint');
       const modeFullscreenBtnEl = document.getElementById('modeFullscreenBtn');
       const topLeftMenuBtnEl = document.getElementById('topLeftMenuBtn');
-      const overheadGlanceBtnEl = document.getElementById('overheadGlanceBtn');
       const fineAimToggleBtnEl = document.getElementById('fineAimToggleBtn');
       const viewModeIconBtnEl = document.getElementById('viewModeIconBtn');
 
@@ -10290,6 +10347,7 @@
       }
 
       const snookerAudio = new SnookerAudioEngine();
+      const nearMissTracker = createNearMissTracker();
       const physicsCallbacks = {
         onBallHit: (spd, aId, bId) => {
           snookerAudio.playBallHit(spd);
@@ -10310,8 +10368,8 @@
           snookerAudio.playCushionHit(spd);
           queueAuthoritativeSoundEvent('cushion', [], spd);
         },
-        onPocketCapture: (_pocketId, ballId) => {
-          snookerAudio.playPocketCapture();
+        onPocketCapture: (_pocketId, ballId, entrySpeed) => {
+          snookerAudio.playPocketCapture(entrySpeed);
           queueAuthoritativeSoundEvent('pot', ballId ? [ballId] : [], 1);
           if (appMode === 'play' && !potDemoActive && shotTelemetry.active) {
             if (ballId === 'cue') {
@@ -10359,6 +10417,8 @@
       const soundToggleBtnEl = document.getElementById('soundToggleBtn');
       const soundIconOnEl = document.getElementById('soundIconOn');
       const soundIconOffEl = document.getElementById('soundIconOff');
+      const masterVolumeSliderEl = document.getElementById('masterVolumeSlider');
+      const masterVolumeValueEl = document.getElementById('masterVolumeValue');
       const modeButtons = Array.from(document.querySelectorAll('.mode-btn[data-mode]'));
 
       let fineAimPinned = false;
@@ -10379,36 +10439,6 @@
           fineAimToggleBtnEl.classList.toggle('is-active', active);
           fineAimToggleBtnEl.setAttribute('aria-pressed', String(active));
         }
-      }
-
-      function syncOverheadGlanceUI() {
-        const active =
-          appScreenState === 'playing' &&
-          appMode === 'play' &&
-          !inGameFreeView &&
-          overheadGlanceActive;
-        document.body.dataset.overheadGlance = active ? 'true' : 'false';
-        if (overheadGlanceBtnEl) {
-          overheadGlanceBtnEl.classList.toggle('is-active', active);
-          overheadGlanceBtnEl.setAttribute('aria-pressed', String(active));
-        }
-      }
-
-      function setOverheadGlance(nextActive) {
-        if (appScreenState !== 'playing' || appMode !== 'play' || potDemoActive || inGameFreeView) {
-          overheadGlanceActive = false;
-          syncOverheadGlanceUI();
-          return;
-        }
-        const next = Boolean(nextActive) && (playPhase === 'aiming' || playPhase === 'pulling');
-        if (overheadGlanceActive === next) return;
-        overheadGlanceActive = next;
-        if (overheadGlanceActive) {
-          cutAnglePeekActive = false;
-        }
-        syncOverheadGlanceUI();
-        syncPlayCameraTarget(false);
-        requestRender();
       }
 
       function openSpinOverlay() {
@@ -10720,8 +10750,6 @@
           pose = computePocketCameraPose(postShotCam.targetPocketId, targetBall, aspect);
         } else if (playPhase === 'rolling' && postShotCam.mode === 'OVERHEAD') {
           pose = computeOverheadCameraPose(aspect, FOV_DEG);
-        } else if (overheadGlanceActive && (playPhase === 'aiming' || playPhase === 'pulling')) {
-          pose = computeOverheadCameraPose(aspect, FOV_DEG);
         } else if (cutAnglePeekActive && playPhase === 'aiming') {
           const preview = computeAimPreview(cueBallState, simBalls, aimAngle, TABLE.ballRadius);
           if (
@@ -10747,7 +10775,6 @@
         document.body.dataset.playPitch = playPitch.toFixed(3);
         document.body.dataset.playZoom = playZoom.toFixed(3);
         document.body.dataset.cutPeek = cutAnglePeekActive ? 'true' : 'false';
-        syncOverheadGlanceUI();
         document.body.dataset.playCamera = postShotCam.mode;
         desiredCamPos.set(pose.position.x, pose.position.y, pose.position.z);
         desiredTarget.set(pose.target.x, pose.target.y, pose.target.z);
@@ -10918,8 +10945,6 @@
         physicsAccumulator = 0;
         lastPhysicsAnyMoving = false;
         lastClockTickMs = performance.now();
-        overheadGlanceActive = false;
-        syncOverheadGlanceUI();
         postShotCam = createInitialPostShotCameraState();
         document.body.dataset.playCamera = postShotCam.mode;
         setPlayPhase('aiming');
@@ -11953,6 +11978,7 @@
         if (frameSummaryBackdropEl) frameSummaryBackdropEl.hidden = false;
         if (frameSummaryModalEl) frameSummaryModalEl.hidden = false;
         snookerAudio.playFrameWin(matchState.frameEndReason === 'conceded');
+        snookerAudio.playCrowdApplause(matchState.frameEndReason === 'conceded' ? 0.45 : 0.95);
         updateCueRigVisual(0);
         updatePullBarUI(0);
         syncBotTurnAttribute();
@@ -12201,10 +12227,8 @@
         }
         frameHasStarted = false;
         frameStatsRecorded = false;
-        overheadGlanceActive = false;
         lastClockWarnSec = -1;
         lastPlayedFoulKey = '';
-        syncOverheadGlanceUI();
         lastClockTickMs = performance.now();
         shotTelemetry = {
           active: false,
@@ -12384,8 +12408,6 @@
         setTitleView('home');
         void cleanupOnlineSession();
         inGameFreeView = false;
-        overheadGlanceActive = false;
-        syncOverheadGlanceUI();
         cutAnglePeekActive = false;
         cutPeekOvershootPx = 0;
         if (cutPeekHoldTimer !== null) {
@@ -12425,8 +12447,6 @@
         const next = Boolean(nextFreeView);
         if (inGameFreeView === next) return;
         inGameFreeView = next;
-        overheadGlanceActive = false;
-        syncOverheadGlanceUI();
         cutAnglePeekActive = false;
         cutPeekOvershootPx = 0;
         if (cutPeekHoldTimer !== null) {
@@ -12489,8 +12509,6 @@
           scheduleBotTurnIfNeeded();
           requestRender();
         } else {
-          overheadGlanceActive = false;
-          syncOverheadGlanceUI();
           fineAimPinned = false;
           shiftHeld = false;
           closeSpinOverlay();
@@ -12821,8 +12839,6 @@
             updateCueRigVisual(curOffset);
 
             if (progress >= 1) {
-              overheadGlanceActive = false;
-              syncOverheadGlanceUI();
               const preShotTouching =
                 appMode === 'play' && !potDemoActive && !isSpectatorRollingMode()
                   ? detectTouchingBalls(
@@ -12870,6 +12886,7 @@
                   shooterRole: shooterSeat?.role ?? 'human',
                   preShotBreak: shooterSeat?.currentBreak ?? 0,
                 };
+                resetNearMissTracker(nearMissTracker);
                 hideRuleToast();
                 resetCueSpin();
               }
@@ -13003,6 +13020,14 @@
                   undefined,
                   physicsCallbacks,
                 );
+                if (appMode === 'play' && !potDemoActive && shotTelemetry.active) {
+                  updateNearMissTracker(
+                    nearMissTracker,
+                    simBalls,
+                    SNOOKER_TABLE_SPEC.pockets,
+                    TABLE.ballRadius,
+                  );
+                }
                 shotSimTime += FIXED_PHYSICS_DT;
                 lastPhysicsAnyMoving = anyMoving;
                 physicsAccumulator -= FIXED_PHYSICS_DT;
@@ -13206,6 +13231,8 @@
                     const fKey = `${matchState.currentFrameNumber}:${matchState.players.map((p) => p.score).join(',')}:${ev.reason || ''}`;
                     lastPlayedFoulKey = fKey;
                     snookerAudio.playFoulAlert();
+                  } else if (ev?.type === 'pot') {
+                    snookerAudio.playCrowdApplause(0.78);
                   }
                   showRuleToast(
                     `คะแนนเท่ากัน! ชิงดำ (Re-spotted Black) · วางลูกขาวในวง D · ตา ${activeSeat?.name ?? ''}`,
@@ -13257,8 +13284,27 @@
                         2100,
                       );
                     }
-                  } else if (ev.type === 'miss' && matchRes.turnChanged && activeSeat) {
-                    showRuleToast(`เปลี่ยนตา · ${activeSeat.name}`, 'respot', 2000);
+                    if (ev.points > 0 && matchState.frame.phase !== 'frame_over') {
+                      const postBreak = matchState.players[shooterIdx]?.currentBreak ?? 0;
+                      const applauseLevel =
+                        postBreak >= 50 ? 1.0 : postBreak >= 30 ? 0.85 : ev.points >= 4 ? 0.62 : 0.42;
+                      snookerAudio.playCrowdApplause(applauseLevel);
+                    }
+                  } else if (ev.type === 'miss') {
+                    const ooh = shouldTriggerCrowdOoh(nearMissTracker, {
+                      eventType: ev.type,
+                      pocketedCount: shotTelemetry.pocketedIds.length,
+                      firstContactBallId: shotTelemetry.firstContactBallId,
+                      cueScratched: shotTelemetry.cueScratched,
+                      ballRadius: TABLE.ballRadius,
+                      pockets: SNOOKER_TABLE_SPEC.pockets,
+                    });
+                    if (ooh.trigger) {
+                      snookerAudio.playCrowdOoh(ooh.intensity);
+                    }
+                    if (matchRes.turnChanged && activeSeat) {
+                      showRuleToast(`เปลี่ยนตา · ${activeSeat.name}`, 'respot', 2000);
+                    }
                   }
                 }
 
@@ -14493,6 +14539,12 @@
         welcomeQuickActionsEl.prepend(welcomeAdminBtnEl);
       }
 
+      if (import.meta.env.DEV && import.meta.env.MODE === 'development') {
+        import('/src/devSoundPanel.ts').then(({ mountDevSoundPanel }) => {
+          mountDevSoundPanel(snookerAudio);
+        });
+      }
+
       welcomeGuestBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
         setInlineAuthError(welcomeAuthErrorEl, '');
@@ -14649,12 +14701,6 @@
         }
       });
 
-      overheadGlanceBtnEl?.addEventListener('click', () => {
-        snookerAudio.unlock();
-        if (appScreenState !== 'playing' || appMode !== 'play') return;
-        setOverheadGlance(!overheadGlanceActive);
-      });
-
       fineAimToggleBtnEl?.addEventListener('click', () => {
         snookerAudio.unlock();
         if (appScreenState !== 'playing' || appMode !== 'play') return;
@@ -14772,6 +14818,21 @@
           soundToggleBtnEl.setAttribute('aria-pressed', String(!nextMuted));
           if (soundIconOnEl) soundIconOnEl.style.display = nextMuted ? 'none' : 'block';
           if (soundIconOffEl) soundIconOffEl.style.display = nextMuted ? 'block' : 'none';
+        });
+      }
+
+      if (masterVolumeSliderEl) {
+        const syncMasterVolumeUI = () => {
+          const pct = Math.round(snookerAudio.getMasterVolume() * 100);
+          masterVolumeSliderEl.value = String(pct);
+          if (masterVolumeValueEl) masterVolumeValueEl.textContent = `${pct}%`;
+        };
+        syncMasterVolumeUI();
+        masterVolumeSliderEl.addEventListener('input', () => {
+          snookerAudio.unlock();
+          const pct = Math.max(0, Math.min(100, Number(masterVolumeSliderEl.value) || 0));
+          snookerAudio.setMasterVolume(pct / 100);
+          if (masterVolumeValueEl) masterVolumeValueEl.textContent = `${Math.round(pct)}%`;
         });
       }
 
@@ -15825,11 +15886,6 @@
           }
           return;
         }
-        if ((e.key === 'v' || e.key === 'V') && appScreenState === 'playing' && appMode === 'play') {
-          e.preventDefault();
-          setOverheadGlance(!overheadGlanceActive);
-          return;
-        }
         if (e.key === 'h' || e.key === 'H') {
           toggleDock();
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -15886,7 +15942,6 @@
       });
 
       syncFineAimUI();
-      syncOverheadGlanceUI();
       closeSpinOverlay();
       closePlayerPopover();
       closeFrameSummaryModal();
