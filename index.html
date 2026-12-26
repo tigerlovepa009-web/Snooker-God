@@ -7712,15 +7712,15 @@
       function evalCornerPocketOuterCurve(t) {
         if (t <= 0.18) {
           const s = t / 0.18;
-          return { x: 0.74, z: -0.522 + s * 0.602 };
+          return { x: 0.62, z: -0.522 + s * 0.562 };
         }
         if (t < 0.82) {
           const s = (t - 0.18) / 0.64;
           const ang = (Math.PI / 2) * s;
-          return { x: 0.08 + Math.cos(ang) * 0.66, z: 0.08 + Math.sin(ang) * 0.66 };
+          return { x: 0.06 + Math.cos(ang) * 0.56, z: 0.06 + Math.sin(ang) * 0.56 };
         }
         const s = (t - 0.82) / 0.18;
-        return { x: 0.08 - s * 0.602, z: 0.74 };
+        return { x: 0.06 - s * 0.582, z: 0.62 };
       }
 
       const sharedCornerLeatherHoodGeo = (() => {
@@ -7853,7 +7853,7 @@
         else if (xSign === -1 && zSign === -1) group.rotation.y = Math.PI;
         else group.rotation.y = -Math.PI / 2;
 
-        const leatherHood = new THREE.Mesh(sharedCornerLeatherHoodGeo, ivoryPocketMaterial);
+        const leatherHood = new THREE.Mesh(sharedCornerLeatherHoodGeo, cushionFeltMaterial);
         leatherHood.castShadow = true;
         leatherHood.receiveShadow = true;
         group.add(leatherHood);
@@ -7880,9 +7880,9 @@
           const ang = -Math.PI / 2 + Math.PI * t;
           arcPairs.push({
             ix: 5.43 + 0.236 * Math.cos(ang),
-            iz: 0.308 * Math.sin(ang),
-            ox: 5.94,
-            oz: 0.46 * Math.sin(ang),
+            iz: 0.312 * Math.sin(ang),
+            ox: 5.74,
+            oz: 0.40 * Math.sin(ang),
             u: t,
           });
         }
@@ -7894,9 +7894,9 @@
           const ang = -Math.PI / 2 + Math.PI * t;
           brassPairs.push({
             ix: 5.43 + 0.234 * Math.cos(ang),
-            iz: 0.306 * Math.sin(ang),
-            ox: 5.94,
-            oz: 0.456 * Math.sin(ang),
+            iz: 0.310 * Math.sin(ang),
+            ox: 5.74,
+            oz: 0.398 * Math.sin(ang),
             u: t,
           });
         }
@@ -7906,29 +7906,29 @@
         const shieldSegs = 28;
         for (let i = 0; i <= shieldSegs; i++) {
           const t = i / shieldSegs;
-          let sx = 5.922;
-          let sz = -0.430 + t * 0.860;
+          let sx = 5.728;
+          let sz = -0.382 + t * 0.764;
           let nx = 1;
           let nz = 0;
           if (t < 0.14) {
             const s = (0.14 - t) / 0.14;
-            sx -= s * 0.14;
+            sx -= s * 0.12;
             nx = 0.85;
             nz = -0.52 * s;
           } else if (t > 0.86) {
             const s = (t - 0.86) / 0.14;
-            sx -= s * 0.14;
+            sx -= s * 0.12;
             nx = 0.85;
             nz = 0.52 * s;
           }
           shieldPts.push({ x: sx, z: sz, nx, nz });
         }
-        const shieldGeo = buildLeatherShieldGeometry(shieldPts, 0.086, -0.185, -0.110, 0.024, 1.5, 0.165);
+        const shieldGeo = buildLeatherShieldGeometry(shieldPts, 0.086, -0.175, -0.105, 0.022, 1.5, 0.14);
 
         const group = new THREE.Group();
         group.name = `MiddlePocketAssembly_${xSign > 0 ? 'R' : 'L'}`;
 
-        const leatherHood = new THREE.Mesh(leatherGeo, ivoryPocketMaterial);
+        const leatherHood = new THREE.Mesh(leatherGeo, cushionFeltMaterial);
         leatherHood.castShadow = true;
         leatherHood.receiveShadow = true;
         group.add(leatherHood);
